@@ -234,6 +234,48 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     public async Task<int> GetVisibleDatasetCountAsync() => await SafeInvokeAsync(ChartInterop.GetVisibleDatasetCount, 0, Id);
 
     /// <summary>
+    /// Dispatches a click on an annotation to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The annotation's name, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches a click on an annotation to the configured callback.")]
+    public async Task HandleAnnotationClickAsync(ChartAnnotationEventArgs eventArgs)
+    {
+        if (AnnotationClickCallback.HasDelegate)
+            await AnnotationClickCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
+    /// Dispatches the pointer entering an annotation to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The annotation's name, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the pointer entering an annotation to the configured callback.")]
+    public async Task HandleAnnotationEnterAsync(ChartAnnotationEventArgs eventArgs)
+    {
+        if (AnnotationEnterCallback.HasDelegate)
+            await AnnotationEnterCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
+    /// Dispatches the pointer leaving an annotation to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The annotation's name, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the pointer leaving an annotation to the configured callback.")]
+    public async Task HandleAnnotationLeaveAsync(ChartAnnotationEventArgs eventArgs)
+    {
+        if (AnnotationLeaveCallback.HasDelegate)
+            await AnnotationLeaveCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
     /// Dispatches a chart-item click to the configured callback.
     /// </summary>
     /// <param name="eventArgs">The selected chart data-item metadata.</param>
@@ -929,6 +971,21 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     #region Properties, Indexers
 
     /// <summary>
+    /// Gets the callback invoked when an annotation is clicked; charts that support chartjs-plugin-annotation return their <c>OnAnnotationClick</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartAnnotationEventArgs> AnnotationClickCallback => default;
+
+    /// <summary>
+    /// Gets the callback invoked when the pointer enters an annotation; charts that support chartjs-plugin-annotation return their <c>OnAnnotationEnter</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartAnnotationEventArgs> AnnotationEnterCallback => default;
+
+    /// <summary>
+    /// Gets the callback invoked when the pointer leaves an annotation; charts that support chartjs-plugin-annotation return their <c>OnAnnotationLeave</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartAnnotationEventArgs> AnnotationLeaveCallback => default;
+
+    /// <summary>
     /// Gets a value indicating whether a browser-side chart can exist: the component has rendered and is not disposed.
     /// </summary>
     private bool CanInvokeChart => IsFirstRenderComplete && !isDisposed;
@@ -973,7 +1030,8 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     /// Gets the event options the browser-side chart needs: whether legend clicks toggle visibility and which event callbacks are bound.
     /// </summary>
     internal ChartEventOptions EventOptions =>
-        new(OnHover.HasDelegate, OnLegendClick.HasDelegate, LegendClickToggles, PanCompleteCallback.HasDelegate, ZoomCompleteCallback.HasDelegate);
+        new(OnHover.HasDelegate, OnLegendClick.HasDelegate, LegendClickToggles, PanCompleteCallback.HasDelegate, ZoomCompleteCallback.HasDelegate,
+            AnnotationClickCallback.HasDelegate, AnnotationEnterCallback.HasDelegate, AnnotationLeaveCallback.HasDelegate);
 
     /// <summary>
     /// Gets or sets chart container height.
@@ -1110,9 +1168,17 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
 
     /// <summary>
     /// The event options sent to the browser-side chart. Serialized as <c>hasHover</c>, <c>hasLegendClick</c>, <c>legendClickToggles</c>,
-    /// <c>hasPanComplete</c> and <c>hasZoomComplete</c>.
+    /// <c>hasPanComplete</c>, <c>hasZoomComplete</c>, <c>hasAnnotationClick</c>, <c>hasAnnotationEnter</c> and <c>hasAnnotationLeave</c>.
     /// </summary>
-    internal readonly record struct ChartEventOptions(bool HasHover, bool HasLegendClick, bool LegendClickToggles, bool HasPanComplete, bool HasZoomComplete);
+    internal readonly record struct ChartEventOptions(
+        bool HasHover,
+        bool HasLegendClick,
+        bool LegendClickToggles,
+        bool HasPanComplete,
+        bool HasZoomComplete,
+        bool HasAnnotationClick,
+        bool HasAnnotationEnter,
+        bool HasAnnotationLeave);
 
     #endregion
 }

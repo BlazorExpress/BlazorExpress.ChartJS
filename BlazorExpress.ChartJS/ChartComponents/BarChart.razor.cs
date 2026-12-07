@@ -343,6 +343,51 @@ public partial class BarChart : ChartComponentBase
 
     #region Properties, Indexers
 
+    internal override EventCallback<ChartAnnotationEventArgs> AnnotationClickCallback => OnAnnotationClick;
+
+    internal override EventCallback<ChartAnnotationEventArgs> AnnotationEnterCallback => OnAnnotationEnter;
+
+    internal override EventCallback<ChartAnnotationEventArgs> AnnotationLeaveCallback => OnAnnotationLeave;
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when an annotation is clicked (chartjs-plugin-annotation <c>click</c>), with the annotation's name.
+    /// A registered <c>Click</c> function in the annotation options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when an annotation is clicked, with the annotation's name.")]
+    [Parameter]
+    public EventCallback<ChartAnnotationEventArgs> OnAnnotationClick { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when the pointer enters an annotation (chartjs-plugin-annotation <c>enter</c>), with the annotation's name.
+    /// A registered <c>Enter</c> function in the annotation options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when the pointer enters an annotation, with the annotation's name.")]
+    [Parameter]
+    public EventCallback<ChartAnnotationEventArgs> OnAnnotationEnter { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when the pointer leaves an annotation (chartjs-plugin-annotation <c>leave</c>), with the annotation's name.
+    /// A registered <c>Leave</c> function in the annotation options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when the pointer leaves an annotation, with the annotation's name.")]
+    [Parameter]
+    public EventCallback<ChartAnnotationEventArgs> OnAnnotationLeave { get; set; }
+
     /// <summary>
     /// Gets or sets the callback that is invoked when the user finishes panning the chart (chartjs-plugin-zoom <c>onPanComplete</c>),
     /// with the visible range of every scale. A registered <c>OnPanComplete</c> function in the zoom options still runs.

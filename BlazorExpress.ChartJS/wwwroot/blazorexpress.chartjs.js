@@ -184,6 +184,77 @@ if (!window.blazorexpress.chartjs) {
         options.plugins.legend.onClick = onClick;
 
         applyZoomEventHandlers(options.plugins.zoom);
+        applyAnnotationOptions(options.plugins.annotation);
+    };
+
+    const annotationEvents = [
+        ['click', 'HandleAnnotationClickAsync', 'hasAnnotationClick'],
+        ['enter', 'HandleAnnotationEnterAsync', 'hasAnnotationEnter'],
+        ['leave', 'HandleAnnotationLeaveAsync', 'hasAnnotationLeave'],
+    ];
+
+    // chartjs-plugin-annotation events reach .NET (OnAnnotationClick, OnAnnotationEnter, OnAnnotationLeave) with the annotation's name.
+    // The plugin calls an annotation's own handler instead of the plugin-level one, so both levels are wrapped; a registered consumer
+    // function (C# ChartFunction) still runs first (rule "consumer JS function references").
+    const applyAnnotationOptions = (annotationOptions) => {
+        if (!isObject(annotationOptions))
+            return;
+
+        annotationEvents.forEach(([key, method, flag]) => wrapAnnotationHandler(annotationOptions, key, method, flag));
+
+        const annotations = annotationOptions.annotations;
+        const list = Array.isArray(annotations) ? annotations : isObject(annotations) ? Object.values(annotations) : [];
+        list.filter(isObject).forEach(annotation => {
+            annotationEvents
+                .filter(([key]) => typeof annotation[key] === 'function')
+                .forEach(([key, method, flag]) => wrapAnnotationHandler(annotation, key, method, flag));
+
+            guardAnnotationDisplay(annotation);
+        });
+    };
+
+    const wrapAnnotationHandler = (target, key, method, flag) => {
+        const current = target[key];
+        if (current?.isLibraryAnnotationHandler)
+            return;
+
+        const consumer = typeof current === 'function' ? current : null;
+
+        const handler = function (context) {
+            const result = consumer?.apply(this, arguments);
+
+            const chart = context?.chart;
+            const state = chart ? chartStates.get(chart) : undefined;
+            if (state?.eventOptions[flag] && state.dotNetObjectReference) {
+                const name = context.id ?? context.element?.options?.id;
+                state.dotNetObjectReference.invokeMethodAsync(method, { name: isMissing(name) ? null : String(name) }).catch(() => { });
+            }
+
+            return result;
+        };
+        handler.isLibraryAnnotationHandler = true;
+
+        target[key] = handler;
+    };
+
+    // An annotation is hidden while the chart area has no size, such as in a hidden or collapsed container (chartjs-plugin-annotation
+    // #986); the app's own display value or function applies otherwise. The chart redraws with its annotations once it has a size.
+    const guardAnnotationDisplay = (annotation) => {
+        const current = annotation.display;
+        // The plugin also reads a raw display value when it fits scale ranges, so a hidden annotation stays false.
+        if (current === false || current?.isLibraryDisplayGuard)
+            return;
+
+        const guard = function (context) {
+            const area = context?.chart?.chartArea;
+            if (!area || !(area.width > 0) || !(area.height > 0))
+                return false;
+
+            return typeof current === 'function' ? current.apply(this, arguments) : current ?? true;
+        };
+        guard.isLibraryDisplayGuard = true;
+
+        annotation.display = guard;
     };
 
     // Wraps chartjs-plugin-zoom's onZoomComplete and onPanComplete so the .NET events (OnZoomComplete, OnPanComplete) are raised.
@@ -346,7 +417,16 @@ if (!window.blazorexpress.chartjs) {
                 dataOverrides: new Map(),
                 datasetOverrides: new Map(),
                 dotNetObjectReference: null,
-                eventOptions: { hasHover: false, hasLegendClick: false, hasPanComplete: false, hasZoomComplete: false, legendClickToggles: true },
+                eventOptions: {
+                    hasAnnotationClick: false,
+                    hasAnnotationEnter: false,
+                    hasAnnotationLeave: false,
+                    hasHover: false,
+                    hasLegendClick: false,
+                    hasPanComplete: false,
+                    hasZoomComplete: false,
+                    legendClickToggles: true,
+                },
                 isArcChart: false,
                 isHoverHandlerAdded: false,
                 lastHoverKey: '',
