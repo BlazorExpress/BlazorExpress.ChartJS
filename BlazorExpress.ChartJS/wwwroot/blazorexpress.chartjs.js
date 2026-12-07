@@ -269,6 +269,15 @@ if (!window.blazorexpress.chartjs) {
         wrapZoomCallback(zoomOptions.pan, 'onPanComplete', 'HandlePanCompleteAsync', 'hasPanComplete');
     };
 
+    // chartjs-plugin-zoom calls onZoomComplete and onPanComplete after gestures and resetZoom, but not after its zoom, zoomScale
+    // and pan methods. The library's operations call them, so a range readout updates the same way after a button as after a gesture.
+    const notifyZoomComplete = (chart, kind) => {
+        const zoomOptions = chart.config?.options?.plugins?.zoom;
+        const callback = kind === 'pan' ? zoomOptions?.pan?.onPanComplete : zoomOptions?.zoom?.onZoomComplete;
+        if (typeof callback === 'function')
+            callback({ chart });
+    };
+
     const wrapZoomCallback = (target, key, method, flag) => {
         const current = target[key];
         const consumer = typeof current === 'function' && !current.isLibraryZoomHandler ? current : null;
@@ -1415,7 +1424,14 @@ if (!window.blazorexpress.chartjs) {
             return !!chart && isInRange(datasetIndex, getDatasetCount(chart)) && chart.isDatasetVisible(datasetIndex);
         },
         isZoomedOrPanned: (elementId) => core.get(elementId)?.isZoomedOrPanned?.() === true,
-        pan: (elementId, x, y) => core.get(elementId)?.pan?.({ x: x ?? 0, y: y ?? 0 }, undefined, 'default'),
+        pan: (elementId, x, y) => {
+            const chart = core.get(elementId);
+            if (!chart?.pan)
+                return;
+
+            chart.pan({ x: x ?? 0, y: y ?? 0 }, undefined, 'default');
+            notifyZoomComplete(chart, 'pan');
+        },
         render: (elementId) => core.get(elementId)?.render(),
         reset: (elementId) => core.get(elementId)?.reset(),
         resetZoom: (elementId) => core.get(elementId)?.resetZoom?.('default'),
@@ -1530,7 +1546,14 @@ if (!window.blazorexpress.chartjs) {
                 console.warn(`The chart is not initialized. Initialize it and then call update.`);
             }
         },
-        zoom: (elementId, factor) => core.get(elementId)?.zoom?.(factor, 'default'),
+        zoom: (elementId, factor) => {
+            const chart = core.get(elementId);
+            if (!chart?.zoom)
+                return;
+
+            chart.zoom(factor, 'default');
+            notifyZoomComplete(chart, 'zoom');
+        },
         // The plugin parses min and max with the scale, so a category label or a date string (wall-clock or instant,
         // read by the library's date adapter) works as well as a number. An unknown scale id does nothing.
         zoomScale: (elementId, scaleId, min, max) => {
@@ -1539,6 +1562,7 @@ if (!window.blazorexpress.chartjs) {
                 return;
 
             chart.zoomScale(scaleId, { min, max }, 'default');
+            notifyZoomComplete(chart, 'zoom');
         },
     };
 

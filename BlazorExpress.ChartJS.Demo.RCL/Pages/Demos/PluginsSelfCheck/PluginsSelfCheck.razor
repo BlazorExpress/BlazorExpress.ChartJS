@@ -1,0 +1,527 @@
+@attribute [Route(pageUrl)]
+@layout DemosMainLayout
+@using System.Globalization
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+@* Unlisted page: not linked from the navigation. It checks zoom, pan, annotations and plugins registered by name on live charts (work item 26120801). *@
+<SiteMetaTags PageUrl="@pageUrl" Title="Plugins Self-Check" Description="Internal check page for the demo site." Robots="noindex, nofollow" />
+
+<DemoPageHero Title="Plugins self-check" />
+
+<Block>
+    Draws the charts below with chartjs-plugin-zoom, chartjs-plugin-annotation and a plugin registered by name, drives wheel, drag, pan and pointer gestures,
+    and checks each case on the live charts. The three bad plugin names, the three bad <code>registerPlugin</code> calls and the chart drawn while zoom is unregistered
+    are expected to log console errors and one warning. Keep this tab in front while it runs: with no drawn frames the result is void.
+</Block>
+
+@if (cases is null)
+{
+    <Block>Running…</Block>
+}
+else
+{
+    <Block>
+        <strong>Passed:</strong> @cases.Count(c => c.Status == "pass") ·
+        <strong>Failed:</strong> @cases.Count(c => c.Status == "fail")
+    </Block>
+
+    <div class="table-container">
+        <table class="table is-fullwidth is-narrow is-striped">
+            <thead>
+                <tr><th>Status</th><th>Case</th><th>Expected</th><th>Actual</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in cases)
+                {
+                    <tr class="@(item.Status == "fail" ? "has-background-danger-light" : null)">
+                        <td>@item.Status</td>
+                        <td>@item.Name</td>
+                        <td><code>@item.Expected</code></td>
+                        <td><code>@item.Actual</code></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<Block>
+    <strong>Manual checklist</strong> (run by hand after the automated cases):
+    <ul>
+        <li>Wheel, drag and pinch zoom on the charts below; the zoom stays inside the limits and Reset returns to the full range.</li>
+        <li>On a phone, a chart with pan mode <code>x</code> still lets the page scroll vertically.</li>
+        <li>Keyboard: Tab to the zoom buttons of a sample, press Enter and Space, and see the focus ring and the chart change.</li>
+        <li>Screen reader: an annotated sample's accessible name and description name its key annotations.</li>
+        <li>Run <a href="@DemoRouteConstants.Demos_ResizeSelfCheck">Resize self-check</a> and <a href="@DemoRouteConstants.Demos_SamplesSelfCheck">Samples self-check</a>: both still pass.</li>
+    </ul>
+</Block>
+
+<div class="columns is-multiline">
+    <div class="column is-half"><Block><strong>Category line: wheel zoom, pan x, original limits</strong></Block><LineChart role="img" aria-label="Line chart: category line with wheel zoom and pan" @ref="zoomLine" Width="420" Height="240" OnClick="@(_ => { zoomLineClicks++; return Task.CompletedTask; })" OnZoomComplete="@(e => Record(zoomLineZooms, e))" OnPanComplete="@(e => Record(zoomLinePans, e))" /></div>
+    <div class="column is-half"><Block><strong>Time line: date limits and ZoomScaleAsync</strong></Block><LineChart role="img" aria-label="Line chart: time axis with date zoom limits" @ref="timeLine" Width="420" Height="240" OnZoomComplete="@(e => Record(timeLineZooms, e))" /></div>
+    <div class="column is-half"><Block><strong>Bar: drag zoom and legend click</strong></Block><BarChart role="img" aria-label="Bar chart: drag zoom and legend" @ref="dragBar" Width="420" Height="240" OnClick="@(_ => { dragBarClicks++; return Task.CompletedTask; })" OnZoomComplete="@(e => Record(dragBarZooms, e))" /></div>
+    <div class="column is-half"><Block><strong>Scatter: xy zoom, min range, kept across updates</strong></Block><ScatterChart role="img" aria-label="Scatter chart: xy zoom kept across updates" @ref="scatter" Width="420" Height="240" /></div>
+    <div class="column is-half"><Block><strong>Bubble: wheel zoom</strong></Block><BubbleChart role="img" aria-label="Bubble chart: wheel zoom" @ref="bubble" Width="420" Height="240" /></div>
+    <div class="column is-half"><Block><strong>Six annotation types and their events</strong></Block><LineChart role="img" aria-label="Line chart: threshold line, highlighted band, note, peak point, low zone and marker annotations" @ref="annotated" Width="420" Height="240" OnAnnotationClick="@(e => RecordAnnotation("click", e))" OnAnnotationEnter="@(e => RecordAnnotation("enter", e))" OnAnnotationLeave="@(e => RecordAnnotation("leave", e))" /></div>
+    <div class="column is-half"><Block><strong>Doughnut label</strong></Block><DoughnutChart role="img" aria-label="Doughnut chart: storage used, total 120 GB in the centre" @ref="doughnut" Width="240" Height="240" /></div>
+    <div class="column is-half"><Block><strong>Plugin registered by name with Custom options</strong></Block><BarChart role="img" aria-label="Bar chart: chart area background from a registered plugin" @ref="registry" Width="420" Height="240" /></div>
+    <div class="column is-half"><Block><strong>Zoom options while chartjs-plugin-zoom is unregistered</strong></Block><LineChart role="img" aria-label="Line chart: zoom options without the zoom plugin" @ref="missingZoom" Width="420" Height="240" /></div>
+    <div class="column is-half"><Block><strong>Datalabels with annotation and zoom</strong></Block><BarChart role="img" aria-label="Bar chart: data labels, target line and wheel zoom" @ref="combo" Width="420" Height="240" /></div>
+    <div class="column is-half" style="@(hiddenShown ? null : "display: none")"><Block><strong>Annotated chart created in a hidden container</strong></Block><LineChart role="img" aria-label="Line chart: annotations drawn after the container is shown" @ref="hidden" Width="420" Height="240" /></div>
+</div>
+
+@code {
+    private const string pageUrl = DemoRouteConstants.Demos_PluginsSelfCheck;
+
+    private static readonly DateOnly firstDay = new(2026, 1, 1);
+
+    private LineChart zoomLine = default!;
+    private LineChart timeLine = default!;
+    private BarChart dragBar = default!;
+    private ScatterChart scatter = default!;
+    private BubbleChart bubble = default!;
+    private LineChart annotated = default!;
+    private DoughnutChart doughnut = default!;
+    private BarChart registry = default!;
+    private LineChart missingZoom = default!;
+    private BarChart combo = default!;
+    private LineChart hidden = default!;
+
+    private List<SelfCheckCase>? cases;
+    private readonly List<SelfCheckCase> all = [];
+    private bool hiddenShown;
+
+    private int zoomLineClicks;
+    private int dragBarClicks;
+    private readonly List<ChartZoomEventArgs> zoomLineZooms = [];
+    private readonly List<ChartZoomEventArgs> zoomLinePans = [];
+    private readonly List<ChartZoomEventArgs> timeLineZooms = [];
+    private readonly List<ChartZoomEventArgs> dragBarZooms = [];
+    private readonly List<(string Kind, string? Name)> annotationEvents = [];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await RunAsync();
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    private static string F(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static List<string> DayLabels(int count) => Enumerable.Range(1, count).Select(day => $"D{day}").ToList();
+
+    private static List<double?> Wave(int count, double scale) =>
+        Enumerable.Range(0, count).Select(i => (double?)Math.Round(50 + scale * Math.Sin(i / 3.0), 1)).ToList();
+
+    private void Check(string name, string expected, string actual, bool passed) =>
+        all.Add(new(name, expected, actual, passed ? "pass" : "fail"));
+
+    private Task Record(List<ChartZoomEventArgs> list, ChartZoomEventArgs args)
+    {
+        list.Add(args);
+        return Task.CompletedTask;
+    }
+
+    private Task RecordAnnotation(string kind, ChartAnnotationEventArgs args)
+    {
+        annotationEvents.Add((kind, args.Name));
+        return Task.CompletedTask;
+    }
+
+    private async Task<ChartState> StateAsync(string? id) => await JS.InvokeAsync<ChartState>("pluginsSelfCheck.state", id);
+
+    private async Task<int> CountErrorsAsync(string text) => await JS.InvokeAsync<int>("pluginsSelfCheck.countErrors", text);
+
+    private static ChartPluginsZoom WheelZoom(ChartZoomMode mode, string? onZoomComplete = null) => new()
+    {
+        Zoom = new ChartPluginsZoomZoom
+        {
+            Mode = mode,
+            Wheel = new ChartPluginsZoomWheel { Enabled = true, Speed = 0.3 },
+            Pinch = new ChartPluginsZoomPinch { Enabled = true },
+            OnZoomComplete = onZoomComplete is null ? null : new ChartFunction(onZoomComplete),
+        },
+        Pan = new ChartPluginsZoomPan { Enabled = true, Mode = mode },
+    };
+
+    private static Dictionary<string, ChartAnnotation> SixAnnotations() => new()
+    {
+        ["threshold"] = new ChartLineAnnotation { ScaleID = "y", Value = 90, BorderColor = "#dc3545", BorderWidth = 2, Label = new ChartAnnotationLabel { Display = true, Content = ["Threshold"] } },
+        ["band"] = new ChartBoxAnnotation { XMin = "D3", XMax = "D5", BackgroundColor = "rgba(13, 110, 253, 0.15)", BorderWidth = 0, Click = new ChartFunction("pluginsSelfCheck.annotationClick") },
+        ["note"] = new ChartLabelAnnotation { XValue = "D8", YValue = 75, Content = ["Note"] },
+        ["peak"] = new ChartPointAnnotation { XValue = "D6", YValue = 65, Radius = 8, BackgroundColor = "rgba(25, 135, 84, 0.5)" },
+        ["zone"] = new ChartEllipseAnnotation { XMin = "D1", XMax = "D2", YMin = 10, YMax = 30, BackgroundColor = "rgba(255, 193, 7, 0.3)" },
+        ["marker"] = new ChartPolygonAnnotation { XValue = "D9", YValue = 20, Sides = 3, Radius = 10, BackgroundColor = "rgba(111, 66, 193, 0.4)" },
+    };
+
+    private static LineChartOptions AnnotatedOptions(Dictionary<string, ChartAnnotation> annotations)
+    {
+        var options = new LineChartOptions();
+        options.Scales.Y!.Min = 0;
+        options.Scales.Y.Max = 100;
+        options.Plugins.Annotation = new ChartPluginsAnnotation { Annotations = annotations };
+        return options;
+    }
+
+    private async Task RunAsync()
+    {
+        try
+        {
+            var begin = await JS.InvokeAsync<BeginResult>("pluginsSelfCheck.begin");
+            Check("chartjs-plugin-zoom is loaded (AC-01)", "True", $"{begin.ZoomLoaded}", begin.ZoomLoaded);
+            Check("chartjs-plugin-annotation is loaded (AC-07)", "True", $"{begin.AnnotationLoaded}", begin.AnnotationLoaded);
+            Check("Bad registerPlugin calls return false (AC-10)", "false,false,false", begin.BadRegistrations, begin.BadRegistrations == "false,false,false");
+
+            if (begin.ZoomLoaded && begin.AnnotationLoaded)
+                await RunPluginCasesAsync();
+        }
+        catch (JSException ex)
+        {
+            // A JavaScript error stops the run. It is reported as a failed case, so the page still shows a result.
+            Check("Self-check script ran without a JavaScript error", "no error", ex.Message, false);
+        }
+
+        cases = [.. all];
+        StateHasChanged();
+    }
+
+    private async Task RunPluginCasesAsync()
+    {
+        // AC-11: zoom options on a chart while chartjs-plugin-zoom is not registered: one warning, and the chart still draws.
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.unregisterZoom");
+        var missingOptions = new LineChartOptions();
+        missingOptions.Plugins.Zoom = WheelZoom(ChartZoomMode.X);
+        await missingZoom.InitializeAsync(new ChartData { Labels = DayLabels(10), Datasets = [new LineChartDataset { Label = "Values", Data = Wave(10, 20) }] }, missingOptions);
+        await Task.Delay(300);
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.registerZoom");
+        var missingWarnings = await JS.InvokeAsync<int>("pluginsSelfCheck.countWarnings", "chartjs-plugin-zoom is not loaded");
+        Check("Zoom options without the plugin: one warning naming chartjs-plugin-zoom (AC-11)", "1", $"{missingWarnings}", missingWarnings == 1);
+        var missingState = await StateAsync(missingZoom.Id);
+        Check("Zoom options without the plugin: the chart still draws (AC-11)", "> 0", $"{missingState.AreaWidth}", missingState.AreaWidth > 0);
+
+        await InitializeChartsAsync();
+        await Task.Delay(600);
+
+        await RunZoomCasesAsync();
+        await RunUpdateCasesAsync();
+        await RunAnnotationCasesAsync();
+        await RunRegistryCasesAsync();
+        await RunCombinationCasesAsync();
+    }
+
+    private async Task InitializeChartsAsync()
+    {
+        // Category line: wheel zoom and pan along x, limited to the original data range; a consumer onZoomComplete function as well as OnZoomComplete.
+        var zoomLineOptions = new LineChartOptions();
+        zoomLineOptions.Plugins.Zoom = WheelZoom(ChartZoomMode.X, "pluginsSelfCheck.zoomComplete");
+        zoomLineOptions.Plugins.Zoom.Limits = new() { ["x"] = new ChartPluginsZoomLimit { Min = ChartZoomLimitValue.Original, Max = ChartZoomLimitValue.Original } };
+        await zoomLine.InitializeAsync(new ChartData { Labels = DayLabels(30), Datasets = [new LineChartDataset { Label = "Visits", Data = Wave(30, 30) }] }, zoomLineOptions);
+
+        // Time line: limits given as dates.
+        var timeOptions = new LineChartOptions();
+        timeOptions.Scales.X = new ChartAxes { Type = ChartAxesType.Time, Time = new ChartAxesTime { Unit = ChartTimeUnit.Day } };
+        timeOptions.Plugins.Zoom = WheelZoom(ChartZoomMode.X);
+        timeOptions.Plugins.Zoom.Limits = new() { ["x"] = new ChartPluginsZoomLimit { Min = firstDay, Max = firstDay.AddDays(29) } };
+        var timeData = new ChartData
+        {
+            TimeLabels = Enumerable.Range(0, 30).Select(day => (ChartTimeValue)firstDay.AddDays(day)).ToList(),
+            Datasets = [new LineChartDataset { Label = "Orders", Data = Wave(30, 25) }]
+        };
+        await timeLine.InitializeAsync(timeData, timeOptions);
+
+        // Bar: drag-rectangle zoom along x, and a legend.
+        var dragOptions = new BarChartOptions();
+        dragOptions.Plugins.Zoom = new ChartPluginsZoom
+        {
+            Zoom = new ChartPluginsZoomZoom { Mode = ChartZoomMode.X, Drag = new ChartPluginsZoomDrag { Enabled = true, BackgroundColor = "rgba(13, 110, 253, 0.2)" } }
+        };
+        var barData = new ChartData
+        {
+            Labels = Enumerable.Range(1, 12).Select(month => $"M{month}").ToList(),
+            Datasets =
+            [
+                new BarChartDataset { Label = "Sales", Data = Wave(12, 30) },
+                new BarChartDataset { Label = "Returns", Data = Wave(12, 10) },
+            ]
+        };
+        await dragBar.InitializeAsync(barData, dragOptions);
+
+        await scatter.InitializeAsync(ScatterData(), ScatterOptions(min: 0));
+
+        var bubbleOptions = new BubbleChartOptions();
+        bubbleOptions.Plugins.Zoom = WheelZoom(ChartZoomMode.XY);
+        var bubbleData = new ChartData
+        {
+            Datasets = [new BubbleChartDataset { Label = "Projects", Data = Enumerable.Range(0, 12).Select(i => new BubbleChartDataPoint(i * 8, 20 + (i * 37 % 60), 4 + i % 5)).ToList() }]
+        };
+        await bubble.InitializeAsync(bubbleData, bubbleOptions);
+
+        await annotated.InitializeAsync(new ChartData { Labels = DayLabels(10), Datasets = [new LineChartDataset { Label = "Load", Data = Wave(10, 20) }] }, AnnotatedOptions(SixAnnotations()));
+
+        var doughnutOptions = new DoughnutChartOptions();
+        doughnutOptions.Plugins.Annotation = new DoughnutChartPluginsAnnotation
+        {
+            Annotations = new()
+            {
+                ["total"] = new ChartDoughnutLabelAnnotation { Content = ["120 GB", "used"], Font = [new ChartAnnotationFont { Size = 18, Weight = "bold" }, new ChartAnnotationFont { Size = 12 }] }
+            }
+        };
+        await doughnut.InitializeAsync(new ChartData { Labels = ["Photos", "Video", "Other"], Datasets = [new DoughnutChartDataset { Label = "GB", Data = [50, 45, 25] }] }, doughnutOptions);
+
+        await registry.InitializeAsync(RegistryData(), RegistryOptions("#fff3cd"), ["pluginsSelfCheck.background", "__proto__", "window.open", "selfCheck.unknown"]);
+
+        var comboOptions = new BarChartOptions();
+        comboOptions.Plugins.Zoom = WheelZoom(ChartZoomMode.X);
+        comboOptions.Plugins.Annotation = new ChartPluginsAnnotation
+        {
+            Annotations = new() { ["target"] = new ChartLineAnnotation { ScaleID = "y", Value = 60, BorderColor = "#198754", BorderDash = [6, 4] } }
+        };
+        await combo.InitializeAsync(new ChartData { Labels = DayLabels(6), Datasets = [new BarChartDataset { Label = "Orders", Data = Wave(6, 20) }] }, comboOptions, ["ChartDataLabels"]);
+
+        var hiddenAnnotations = new Dictionary<string, ChartAnnotation>
+        {
+            ["threshold"] = new ChartLineAnnotation { ScaleID = "y", Value = 70, BorderColor = "#dc3545" },
+            ["band"] = new ChartBoxAnnotation { XMin = "D2", XMax = "D4", BackgroundColor = "rgba(13, 110, 253, 0.15)" },
+        };
+        await hidden.InitializeAsync(new ChartData { Labels = DayLabels(8), Datasets = [new LineChartDataset { Label = "Load", Data = Wave(8, 20) }] }, AnnotatedOptions(hiddenAnnotations));
+    }
+
+    private static ChartData ScatterData() => new()
+    {
+        Datasets = [new ScatterChartDataset { Label = "Homes", Data = Enumerable.Range(0, 40).Select(i => new ScatterChartDataPoint(i * 2.5, 20 + (i * 53 % 70))).ToList() }]
+    };
+
+    private static ScatterChartOptions ScatterOptions(double min)
+    {
+        var options = new ScatterChartOptions();
+        options.Scales.X!.Min = min;
+        options.Scales.X.Max = 100;
+        options.Plugins.Zoom = WheelZoom(ChartZoomMode.XY);
+        options.Plugins.Zoom.Pan!.ModifierKey = ChartModifierKey.Ctrl;
+        options.Plugins.Zoom.Limits = new() { ["x"] = new ChartPluginsZoomLimit { Min = 0, Max = 100, MinRange = 10 } };
+        return options;
+    }
+
+    private static ChartData RegistryData() => new()
+    {
+        Labels = ["Q1", "Q2", "Q3", "Q4"],
+        Datasets = [new BarChartDataset { Label = "Revenue", Data = [12, 19, 15, 22] }]
+    };
+
+    private static BarChartOptions RegistryOptions(string color)
+    {
+        var options = new BarChartOptions();
+        options.Plugins.Custom = new Dictionary<string, object> { ["selfCheckBackground"] = new { Color = color } };
+        return options;
+    }
+
+    private async Task RunZoomCasesAsync()
+    {
+        // AC-01 and AC-04: wheel zoom narrows the range and raises OnZoomComplete with labels; the consumer's own onZoomComplete still runs.
+        var before = await StateAsync(zoomLine.Id);
+        var afterWheel = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", zoomLine.Id, -100);
+        var beforeSpan = before.Scales["x"].Max - before.Scales["x"].Min;
+        var wheelSpan = afterWheel["x"].Max - afterWheel["x"].Min;
+        Check("Wheel zoom narrows the x range (AC-01)", $"< {F(beforeSpan)}", F(wheelSpan), wheelSpan < beforeSpan);
+
+        var zoomEvent = zoomLineZooms.LastOrDefault();
+        var range = zoomEvent?.Scales.GetValueOrDefault("x");
+        Check("Wheel zoom raises OnZoomComplete once (AC-04)", "1", $"{zoomLineZooms.Count}", zoomLineZooms.Count == 1);
+        Check("OnZoomComplete sends the x range with labels (AC-04)", $"D{(int)afterWheel["x"].Min + 1} to D{(int)afterWheel["x"].Max + 1}",
+            $"{range?.MinLabel} to {range?.MaxLabel}", range?.MinLabel == $"D{(int)afterWheel["x"].Min + 1}" && range?.MaxLabel == $"D{(int)afterWheel["x"].Max + 1}");
+        Check("OnZoomComplete sends a zoom level above 1 (AC-04)", "> 1", F(zoomEvent?.ZoomLevel ?? 0), zoomEvent?.ZoomLevel > 1);
+        var counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        Check("The app's own onZoomComplete function still runs (AC-04)", "1", $"{counters.ZoomComplete}", counters.ZoomComplete == 1);
+
+        // AC-06: the click that ends a pan is not a data click; a plain click still is.
+        var afterPan = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.pan", zoomLine.Id, -120, 0);
+        Check("Pointer pan moves the x range (AC-01)", $"> {F(afterWheel["x"].Min)}", F(afterPan["x"].Min), afterPan["x"].Min > afterWheel["x"].Min);
+        Check("Pan raises OnPanComplete (AC-04)", "1", $"{zoomLinePans.Count}", zoomLinePans.Count == 1);
+        Check("The click that ends a pan raises no OnClick (AC-06)", "0", $"{zoomLineClicks}", zoomLineClicks == 0);
+        var middle = (int)Math.Round((afterPan["x"].Min + afterPan["x"].Max) / 2);
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.clickPoint", zoomLine.Id, 0, middle);
+        Check("A plain click on a point still raises OnClick (AC-06)", "1", $"{zoomLineClicks}", zoomLineClicks == 1);
+
+        // AC-03: the zoom methods.
+        await zoomLine.ResetZoomAsync();
+        var resetState = await StateAsync(zoomLine.Id);
+        Check("ResetZoomAsync returns to the full range (AC-03)", "0 to 29", $"{F(resetState.Scales["x"].Min)} to {F(resetState.Scales["x"].Max)}", resetState.Scales["x"].Min == 0 && resetState.Scales["x"].Max == 29);
+        Check("IsZoomedOrPannedAsync after reset (AC-03)", "False", $"{await zoomLine.IsZoomedOrPannedAsync()}", !await zoomLine.IsZoomedOrPannedAsync());
+        var resetLevel = await zoomLine.GetZoomLevelAsync();
+        Check("GetZoomLevelAsync after reset (AC-03)", "1", F(resetLevel), Math.Abs(resetLevel - 1) < 0.001);
+
+        var zoomsBefore = zoomLineZooms.Count;
+        await zoomLine.ZoomAsync(2);
+        var zoomedLevel = await zoomLine.GetZoomLevelAsync();
+        Check("ZoomAsync(2) raises the zoom level (AC-03)", "> 1", F(zoomedLevel), zoomedLevel > 1);
+        Check("IsZoomedOrPannedAsync after ZoomAsync (AC-03)", "True", $"{await zoomLine.IsZoomedOrPannedAsync()}", await zoomLine.IsZoomedOrPannedAsync());
+        await Task.Delay(100);
+        Check("ZoomAsync raises OnZoomComplete (AC-04)", $"{zoomsBefore + 1}", $"{zoomLineZooms.Count}", zoomLineZooms.Count == zoomsBefore + 1);
+
+        var beforeMethodPan = await StateAsync(zoomLine.Id);
+        var pansBefore = zoomLinePans.Count;
+        await zoomLine.PanAsync(-80);
+        var afterMethodPan = await StateAsync(zoomLine.Id);
+        Check("PanAsync moves the x range (AC-03)", $"> {F(beforeMethodPan.Scales["x"].Min)}", F(afterMethodPan.Scales["x"].Min), afterMethodPan.Scales["x"].Min > beforeMethodPan.Scales["x"].Min);
+        await Task.Delay(100);
+        Check("PanAsync raises OnPanComplete (AC-04)", $"{pansBefore + 1}", $"{zoomLinePans.Count}", zoomLinePans.Count == pansBefore + 1);
+        await zoomLine.ResetZoomAsync();
+
+        // AC-03 and AC-04 on a time axis: ZoomScaleAsync with dates, the wall-clock dates in the event, and date limits.
+        await timeLine.ZoomScaleAsync("x", firstDay.AddDays(9), firstDay.AddDays(19));
+        await Task.Delay(100);
+        var timeRange = timeLineZooms.LastOrDefault()?.Scales.GetValueOrDefault("x");
+        var expectedMin = firstDay.AddDays(9).ToDateTime(TimeOnly.MinValue);
+        Check("ZoomScaleAsync with dates sets the time range (AC-03, AC-04)", $"{expectedMin:yyyy-MM-dd HH:mm}", $"{timeRange?.MinTime:yyyy-MM-dd HH:mm}", timeRange?.MinTime == expectedMin);
+        await timeLine.ZoomScaleAsync("x", new DateOnly(2025, 12, 1), firstDay.AddDays(14));
+        await Task.Delay(100);
+        var limitedRange = timeLineZooms.LastOrDefault()?.Scales.GetValueOrDefault("x");
+        var expectedLimit = firstDay.ToDateTime(TimeOnly.MinValue);
+        Check("A date zoom limit keeps the range inside it (AC-01)", $"{expectedLimit:yyyy-MM-dd HH:mm}", $"{limitedRange?.MinTime:yyyy-MM-dd HH:mm}", limitedRange?.MinTime == expectedLimit);
+
+        // AC-06 and chartjs-plugin-zoom #256: a drag zoom raises no OnClick, and a legend click toggles a dataset without starting a zoom.
+        var barBefore = await StateAsync(dragBar.Id);
+        var afterDrag = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.drag", dragBar.Id, 0.2, 0.3, 0.6, 0.7);
+        var dragSpan = afterDrag["x"].Max - afterDrag["x"].Min;
+        var barSpan = barBefore.Scales["x"].Max - barBefore.Scales["x"].Min;
+        Check("Drag zoom narrows the x range (AC-01)", $"< {F(barSpan)}", F(dragSpan), dragSpan < barSpan);
+        Check("Drag zoom raises OnZoomComplete (AC-04)", "1", $"{dragBarZooms.Count}", dragBarZooms.Count == 1);
+        Check("The click that ends a drag zoom raises no OnClick (AC-06)", "0", $"{dragBarClicks}", dragBarClicks == 0);
+        await dragBar.ResetZoomAsync();
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.clickLegend", dragBar.Id, 0);
+        var afterLegend = await StateAsync(dragBar.Id);
+        Check("Legend click hides its dataset (#256)", "True", $"{afterLegend.HiddenDatasets.FirstOrDefault()}", afterLegend.HiddenDatasets.FirstOrDefault());
+        Check("Legend click starts no drag zoom (#256)", "False", $"{afterLegend.IsZoomed}", !afterLegend.IsZoomed);
+
+        // Bubble: wheel zoom works on the fourth chart type.
+        var bubbleBefore = await StateAsync(bubble.Id);
+        var bubbleAfter = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", bubble.Id, -100);
+        var bubbleSpanBefore = bubbleBefore.Scales["x"].Max - bubbleBefore.Scales["x"].Min;
+        var bubbleSpanAfter = bubbleAfter["x"].Max - bubbleAfter["x"].Min;
+        Check("Bubble chart: wheel zoom narrows the x range (AC-01)", $"< {F(bubbleSpanBefore)}", F(bubbleSpanAfter), bubbleSpanAfter < bubbleSpanBefore);
+    }
+
+    private async Task RunUpdateCasesAsync()
+    {
+        // AC-05: an update keeps the zoom; an update that changes the axis range clears it for that axis; reset returns to the new range.
+        await scatter.ZoomAsync(2);
+        var zoomed = await StateAsync(scatter.Id);
+        await scatter.UpdateAsync(ScatterData(), ScatterOptions(min: 0));
+        await Task.Delay(300);
+        var kept = await StateAsync(scatter.Id);
+        Check("UpdateAsync keeps the zoomed x range (AC-05)", $"{F(zoomed.Scales["x"].Min)} to {F(zoomed.Scales["x"].Max)}",
+            $"{F(kept.Scales["x"].Min)} to {F(kept.Scales["x"].Max)}", Math.Abs(kept.Scales["x"].Min - zoomed.Scales["x"].Min) < 0.01 && Math.Abs(kept.Scales["x"].Max - zoomed.Scales["x"].Max) < 0.01);
+        Check("UpdateAsync keeps IsZoomedOrPanned (AC-05)", "True", $"{kept.IsZoomed}", kept.IsZoomed);
+
+        await scatter.UpdateAsync(ScatterData(), ScatterOptions(min: 20));
+        await Task.Delay(300);
+        var changed = await StateAsync(scatter.Id);
+        Check("UpdateAsync with a new x Min shows the app's range (AC-05)", "20 to 100", $"{F(changed.Scales["x"].Min)} to {F(changed.Scales["x"].Max)}", changed.Scales["x"].Min == 20 && changed.Scales["x"].Max == 100);
+
+        await scatter.ResetZoomAsync();
+        var reset = await StateAsync(scatter.Id);
+        Check("ResetZoomAsync after an update returns to the latest range (AC-03, A-04)", "20 to 100", $"{F(reset.Scales["x"].Min)} to {F(reset.Scales["x"].Max)}", reset.Scales["x"].Min == 20 && reset.Scales["x"].Max == 100);
+    }
+
+    private async Task RunAnnotationCasesAsync()
+    {
+        // AC-07: the six annotation types draw under their keys.
+        var state = await StateAsync(annotated.Id);
+        var drawn = string.Join(",", state.Annotations.Select(a => $"{a.Id}:{a.Type}").Order());
+        const string expected = "band:boxAnnotation,marker:polygonAnnotation,note:labelAnnotation,peak:pointAnnotation,threshold:lineAnnotation,zone:ellipseAnnotation";
+        Check("Six annotation types draw under their keys (AC-07)", expected, drawn, drawn == expected);
+        Check("All six annotations are shown (AC-07)", "6", $"{state.Annotations.Count(a => a.Display)}", state.Annotations.Count(a => a.Display) == 6);
+
+        // AC-09: enter, click and leave raise .NET events with the annotation key, and the annotation's own click function still runs.
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "enter");
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "click");
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "leave");
+        var events = string.Join(",", annotationEvents.Select(e => $"{e.Kind}:{e.Name}"));
+        Check("Annotation enter, click and leave raise .NET events with the key (AC-09)", "enter:band,click:band,leave:band", events, events == "enter:band,click:band,leave:band");
+        var counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        Check("The annotation's own click function still runs (AC-09)", "1", $"{counters.AnnotationClick}", counters.AnnotationClick == 1);
+
+        // AC-08: an update changes, adds and removes annotations.
+        var updated = SixAnnotations();
+        updated.Remove("zone");
+        ((ChartBoxAnnotation)updated["band"]).XMax = "D7";
+        updated["added"] = new ChartLineAnnotation { ScaleID = "x", Value = "D10", BorderColor = "#0d6efd" };
+        await annotated.UpdateAsync(new ChartData { Labels = DayLabels(10), Datasets = [new LineChartDataset { Label = "Load", Data = Wave(10, 20) }] }, AnnotatedOptions(updated));
+        await Task.Delay(300);
+        var afterUpdate = await StateAsync(annotated.Id);
+        var ids = string.Join(",", afterUpdate.Annotations.Select(a => a.Id).Order());
+        Check("UpdateAsync adds and removes annotations (AC-08)", "added,band,marker,note,peak,threshold", ids, ids == "added,band,marker,note,peak,threshold");
+
+        // Doughnut label in the centre.
+        var doughnutState = await StateAsync(doughnut.Id);
+        var label = doughnutState.Annotations.FirstOrDefault();
+        Check("Doughnut label draws in the centre (AC-07)", "total:doughnutLabelAnnotation shown", $"{label?.Id}:{label?.Type} {(label?.Display == true ? "shown" : "hidden")}",
+            label is { Id: "total", Type: "doughnutLabelAnnotation", Display: true });
+    }
+
+    private async Task RunRegistryCasesAsync()
+    {
+        // AC-10: a plugin registered by name draws with its Custom options and follows an update; unknown names log one error each.
+        var counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        Check("Registered plugin draws with its Custom options (AC-10)", "#fff3cd", $"{counters.LastBackgroundColor}", counters.LastBackgroundColor == "#fff3cd" && counters.BackgroundDraws > 0);
+        var state = await StateAsync(registry.Id);
+        Check("Registered plugin is added to the chart's plugins (AC-10)", "selfCheckBackground", string.Join(",", state.Plugins), state.Plugins.Contains("selfCheckBackground"));
+
+        await registry.UpdateAsync(RegistryData(), RegistryOptions("#d1e7dd"));
+        await Task.Delay(300);
+        counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        Check("Registered plugin follows a Custom options update (AC-10)", "#d1e7dd", $"{counters.LastBackgroundColor}", counters.LastBackgroundColor == "#d1e7dd");
+
+        foreach (var name in new[] { "__proto__", "window.open", "selfCheck.unknown" })
+        {
+            var count = await CountErrorsAsync($"no plugin is registered as \"{name}\"");
+            Check($"Unknown plugin name \"{name}\" logs one error (AC-10)", "1", $"{count}", count == 1);
+        }
+    }
+
+    private async Task RunCombinationCasesAsync()
+    {
+        // AC-12: datalabels, annotation and zoom on one chart, with hover.
+        await JS.InvokeAsync<bool>("pluginsSelfCheck.hoverPoint", combo.Id, 0, 2);
+        var comboState = await StateAsync(combo.Id);
+        Check("Datalabels with annotation and zoom: all three on the chart (AC-12)", "datalabels, 1 annotation, zoom",
+            $"{string.Join(",", comboState.Plugins)}, {comboState.Annotations.Count} annotation, zoom {comboState.ZoomLevel}",
+            comboState.Plugins.Contains("datalabels") && comboState.Annotations.Count == 1);
+        var afterWheel = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", combo.Id, -100);
+        Check("Datalabels with annotation and zoom: wheel zoom still works (AC-12)", "< 5", F(afterWheel["x"].Max - afterWheel["x"].Min), afterWheel["x"].Max - afterWheel["x"].Min < 5);
+
+        // AC-16: an annotated chart created in a hidden container draws no annotations, then draws them once shown.
+        var hiddenState = await StateAsync(hidden.Id);
+        Check("Hidden container: no annotation is drawn (AC-16)", "0 shown", $"{hiddenState.Annotations.Count(a => a.Display)} shown", hiddenState.Annotations.All(a => !a.Display));
+        hiddenShown = true;
+        StateHasChanged();
+        await Task.Delay(800);
+        var shownState = await StateAsync(hidden.Id);
+        Check("Shown container: the chart fills it and draws its annotations (AC-16)", "> 0 wide, 2 shown",
+            $"{shownState.AreaWidth} wide, {shownState.Annotations.Count(a => a.Display)} shown", shownState.AreaWidth > 0 && shownState.Annotations.Count(a => a.Display) == 2);
+
+        // No console errors or warnings beyond the expected ones.
+        var logs = await JS.InvokeAsync<ConsoleLogs>("pluginsSelfCheck.logs");
+        var unexpectedErrors = logs.Errors.Where(e => !e.Contains("no plugin is registered as") && !e.Contains("registerPlugin")).ToList();
+        Check("No unexpected console errors (AC-12, AC-16)", "none", unexpectedErrors.Count == 0 ? "none" : string.Join(" | ", unexpectedErrors), unexpectedErrors.Count == 0);
+        var unexpectedWarnings = logs.Warnings.Where(w => !w.Contains("chartjs-plugin-zoom is not loaded")).ToList();
+        Check("No unexpected console warnings (AC-12, AC-16)", "none", unexpectedWarnings.Count == 0 ? "none" : string.Join(" | ", unexpectedWarnings), unexpectedWarnings.Count == 0);
+    }
+
+    private sealed record SelfCheckCase(string Name, string Expected, string Actual, string Status);
+
+    private sealed record BeginResult(bool ZoomLoaded, bool AnnotationLoaded, string BadRegistrations);
+
+    private sealed record Counters(int AnnotationClick, int ZoomComplete, int BackgroundDraws, string? LastBackgroundColor);
+
+    private sealed record ConsoleLogs(List<string> Errors, List<string> Warnings);
+
+    private sealed record ScaleState(double Min, double Max);
+
+    private sealed record AnnotationState(string? Id, string? Type, bool Display);
+
+    private sealed record ChartState(Dictionary<string, ScaleState> Scales, double ZoomLevel, bool IsZoomed, int AreaWidth, int AreaHeight,
+        List<AnnotationState> Annotations, List<bool> HiddenDatasets, List<string> Plugins);
+}

@@ -401,7 +401,7 @@ public partial class LineChart : ChartComponentBase
     public EventCallback<ChartAnnotationEventArgs> OnAnnotationLeave { get; set; }
 
     /// <summary>
-    /// Gets or sets the callback that is invoked when the user finishes panning the chart (chartjs-plugin-zoom <c>onPanComplete</c>),
+    /// Gets or sets the callback that is invoked when a pan of the chart finishes (chartjs-plugin-zoom <c>onPanComplete</c>), by dragging or by <see cref="PanAsync" />,
     /// with the visible range of every scale. A registered <c>OnPanComplete</c> function in the zoom options still runs.
     /// <para>
     /// Default value is <see langword="null" />.
@@ -414,8 +414,9 @@ public partial class LineChart : ChartComponentBase
     public EventCallback<ChartZoomEventArgs> OnPanComplete { get; set; }
 
     /// <summary>
-    /// Gets or sets the callback that is invoked when a zoom of the chart finishes (chartjs-plugin-zoom <c>onZoomComplete</c>), whether by wheel, drag,
-    /// pinch or a zoom method, with the visible range of every scale. A registered <c>OnZoomComplete</c> function in the zoom options still runs.
+    /// Gets or sets the callback that is invoked when a zoom of the chart finishes (chartjs-plugin-zoom <c>onZoomComplete</c>): after a wheel, drag or pinch zoom,
+    /// and after <see cref="ZoomAsync" />, <see cref="ZoomScaleAsync" /> and <see cref="ResetZoomAsync" />, with the visible range of every scale.
+    /// A registered <c>OnZoomComplete</c> function in the zoom options still runs.
     /// <para>
     /// Default value is <see langword="null" />.
     /// </para>

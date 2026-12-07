@@ -887,6 +887,193 @@ if (window.Chart) Chart.register(demoReducedMotion);
 
 const demoSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+// Unlisted plugins self-check page (work item 26120801): registers its test functions and plugin, records console errors and warnings,
+// drives zoom, pan and annotation gestures with synthetic pointer events, and reads chart state for the page to compare.
+window.pluginsSelfCheck = (() => {
+    const errors = [];
+    const warnings = [];
+    const counters = { annotationClick: 0, zoomComplete: 0, backgroundDraws: 0 };
+    let lastBackgroundColor = null;
+    let isCapturing = false;
+    let zoomPlugin = null;
+    let badRegistrations = [];
+
+    const chart = id => Chart.getChart(id);
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const frames = count => new Promise(resolve => {
+        let done = 0;
+        const step = () => (++done >= count ? resolve() : requestAnimationFrame(step));
+        requestAnimationFrame(step);
+    });
+    // Chart.js handles canvas events on the next animation frame; the zoom plugin debounces wheel completion by 250 ms.
+    const settle = async (ms = 80) => { await frames(3); await wait(ms); };
+
+    const text = args => args.map(a => (a instanceof Error ? a.message : String(a))).join(' ');
+
+    const begin = () => {
+        if (!isCapturing) {
+            isCapturing = true;
+            const originalError = console.error.bind(console);
+            const originalWarn = console.warn.bind(console);
+            console.error = (...args) => { errors.push(text(args)); originalError(...args); };
+            console.warn = (...args) => { warnings.push(text(args)); originalWarn(...args); };
+        }
+
+        const register = window.blazorexpress.chartjs.registerFunction;
+        register('pluginsSelfCheck.annotationClick', () => { counters.annotationClick++; });
+        register('pluginsSelfCheck.zoomComplete', () => { counters.zoomComplete++; });
+
+        const registerPlugin = window.blazorexpress.chartjs.registerPlugin;
+        registerPlugin('pluginsSelfCheck.background', {
+            id: 'selfCheckBackground',
+            beforeDraw: (c, args, options) => {
+                counters.backgroundDraws++;
+                lastBackgroundColor = options?.color ?? null;
+                const { ctx, chartArea } = c;
+                if (!chartArea || !options?.color) return;
+                ctx.save();
+                ctx.fillStyle = options.color;
+                ctx.fillRect(chartArea.left, chartArea.top, chartArea.width, chartArea.height);
+                ctx.restore();
+            },
+        });
+        badRegistrations = [registerPlugin('', { id: 'x' }), registerPlugin('pluginsSelfCheck.noId', {}), registerPlugin('pluginsSelfCheck.null', null)];
+
+        zoomPlugin = Chart.registry.plugins.get('zoom') ?? null;
+        return {
+            zoomLoaded: !!zoomPlugin,
+            annotationLoaded: !!Chart.registry.plugins.get('annotation'),
+            badRegistrations: badRegistrations.map(String).join(','),
+        };
+    };
+
+    const unregisterZoom = () => { if (zoomPlugin) Chart.unregister(zoomPlugin); return true; };
+    const registerZoom = () => { if (zoomPlugin) Chart.register(zoomPlugin); return true; };
+
+    // Client coordinates of a point given in chart pixels.
+    const client = (c, x, y) => {
+        const rect = c.canvas.getBoundingClientRect();
+        return { clientX: rect.left + x, clientY: rect.top + y };
+    };
+    const areaPoint = (c, fx, fy) => ({ x: c.chartArea.left + c.chartArea.width * fx, y: c.chartArea.top + c.chartArea.height * fy });
+
+    const mouse = (target, type, at, extra = {}) =>
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, buttons: type === 'mouseup' || type === 'click' ? 0 : 1, ...at, ...extra }));
+    const pointer = (target, type, at) =>
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, view: window, pointerId: 41, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, ...at }));
+
+    const scaleState = c => Object.fromEntries(Object.values(c.scales).map(s => [s.id, { min: s.min, max: s.max }]));
+
+    const state = id => {
+        const c = chart(id);
+        if (!c) return null;
+        const annotationPlugin = Chart.registry.plugins.get('annotation');
+        const elements = annotationPlugin?.getAnnotations?.(c) ?? [];
+        return {
+            scales: scaleState(c),
+            zoomLevel: c.getZoomLevel?.() ?? 1,
+            isZoomed: c.isZoomedOrPanned?.() ?? false,
+            areaWidth: Math.round(c.chartArea?.width ?? 0),
+            areaHeight: Math.round(c.chartArea?.height ?? 0),
+            annotations: elements.filter(e => e?.options).map(e => ({ id: e.options.id ?? e.$context?.id, type: e.constructor?.id ?? '', display: !!e.options.display })),
+            hiddenDatasets: (c.data.datasets ?? []).map((_, i) => !c.isDatasetVisible(i)),
+            plugins: (c.config.plugins ?? []).map(p => p.id),
+        };
+    };
+
+    const wheel = async (id, deltaY) => {
+        const c = chart(id);
+        const at = client(c, ...Object.values(areaPoint(c, 0.5, 0.5)));
+        c.canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY, deltaMode: 0, ...at }));
+        await settle(450);
+        return scaleState(c);
+    };
+
+    // Mouse drag inside the chart area, then the click the browser sends at the end of a drag.
+    const drag = async (id, fx1, fy1, fx2, fy2) => {
+        const c = chart(id);
+        const from = client(c, ...Object.values(areaPoint(c, fx1, fy1)));
+        const to = client(c, ...Object.values(areaPoint(c, fx2, fy2)));
+        mouse(c.canvas, 'mousedown', from);
+        mouse(c.canvas, 'mousemove', { clientX: (from.clientX + to.clientX) / 2, clientY: (from.clientY + to.clientY) / 2 });
+        mouse(c.canvas, 'mousemove', to);
+        mouse(c.canvas.ownerDocument, 'mouseup', to);
+        mouse(c.canvas, 'click', to);
+        await settle();
+        return scaleState(c);
+    };
+
+    // Pointer pan by (dx, dy) pixels in steps, then the click the browser sends at the end.
+    const pan = async (id, dx, dy) => {
+        const c = chart(id);
+        const start = areaPoint(c, 0.5, 0.5);
+        pointer(c.canvas, 'pointerdown', client(c, start.x, start.y));
+        for (let step = 1; step <= 5; step++)
+            pointer(c.canvas.ownerDocument, 'pointermove', client(c, start.x + dx * step / 5, start.y + dy * step / 5));
+        const end = client(c, start.x + dx, start.y + dy);
+        pointer(c.canvas.ownerDocument, 'pointerup', end);
+        mouse(c.canvas, 'click', end);
+        await settle();
+        return scaleState(c);
+    };
+
+    const elementPoint = (c, datasetIndex, index) => {
+        const element = c.getDatasetMeta(datasetIndex).data[index];
+        return element.getCenterPoint ? element.getCenterPoint() : { x: element.x, y: element.y };
+    };
+
+    const clickPoint = async (id, datasetIndex, index) => {
+        const c = chart(id);
+        const p = elementPoint(c, datasetIndex, index);
+        mouse(c.canvas, 'click', client(c, p.x, p.y));
+        await settle();
+        return true;
+    };
+
+    const hoverPoint = async (id, datasetIndex, index) => {
+        const c = chart(id);
+        const p = elementPoint(c, datasetIndex, index);
+        mouse(c.canvas, 'mousemove', client(c, p.x, p.y), { buttons: 0 });
+        await settle();
+        return true;
+    };
+
+    // Press, release and click on a legend item, as a mouse click does (chartjs-plugin-zoom #256: the press must not start a drag zoom).
+    const clickLegend = async (id, itemIndex) => {
+        const c = chart(id);
+        const box = c.legend.legendHitBoxes[itemIndex];
+        const at = client(c, box.left + box.width / 2, box.top + box.height / 2);
+        mouse(c.canvas, 'mousedown', at);
+        mouse(c.canvas, 'mousemove', { clientX: at.clientX + 30, clientY: at.clientY + 20 });
+        mouse(c.canvas.ownerDocument, 'mouseup', { clientX: at.clientX + 30, clientY: at.clientY + 20 });
+        mouse(c.canvas, 'click', at);
+        await settle(400);
+        return true;
+    };
+
+    const annotationElement = (c, name) =>
+        (Chart.registry.plugins.get('annotation')?.getAnnotations?.(c) ?? []).find(e => (e?.options?.id ?? e?.$context?.id) === name);
+
+    // 'enter' moves the pointer onto the annotation, 'click' clicks it, 'leave' moves to a chart corner away from it.
+    const annotationPointer = async (id, name, action) => {
+        const c = chart(id);
+        const element = annotationElement(c, name);
+        if (!element) return false;
+        const center = element.getCenterPoint();
+        const at = action === 'leave' ? client(c, c.chartArea.left + 2, c.chartArea.bottom - 2) : client(c, center.x, center.y);
+        mouse(c.canvas, action === 'click' ? 'click' : 'mousemove', at, { buttons: 0 });
+        await settle();
+        return true;
+    };
+
+    const logs = () => ({ errors: [...errors], warnings: [...warnings] });
+    const read = () => ({ ...counters, lastBackgroundColor });
+    const countErrors = textPart => errors.filter(m => m.includes(textPart)).length;
+    const countWarnings = textPart => warnings.filter(m => m.includes(textPart)).length;
+
+    return { begin, unregisterZoom, registerZoom, state, wheel, drag, pan, clickPoint, hoverPoint, clickLegend, annotationPointer, logs, read, countErrors, countWarnings };
+})();
+
 // Live gallery thumbnails (story 26110206 R-04). A card asks for its thumbnail when it scrolls into view; the page renders
 // the sample's demo in an invisible host, and `captureInto` turns its first chart into an image. Images are kept in memory
 // per sample and theme, and dropped when the theme changes.

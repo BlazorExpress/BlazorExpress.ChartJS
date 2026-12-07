@@ -51,6 +51,7 @@ public partial class AccessibilitySelfCheck : ComponentBase
         ("demos", DemoRouteConstants.Demos_Samples),
         ("demos", DemoRouteConstants.Demos_HomeSelfCheck),
         ("demos", DemoRouteConstants.Demos_JsFunctionsSelfCheck),
+        ("demos", DemoRouteConstants.Demos_PluginsSelfCheck),
         ("demos", DemoRouteConstants.Demos_ResizeSelfCheck),
         ("demos", DemoRouteConstants.Demos_SamplesSelfCheck + "?chart=none"),
         ("demos", DemoRouteConstants.Demos_TimeAxisSelfCheck),
