@@ -1190,6 +1190,12 @@ if (!window.blazorexpress.chartjs) {
             return !!chart && isInRange(index, getDataCount(chart, 0)) && chart.getDataVisibility(index);
         },
         getVisibleDatasetCount: (elementId) => core.get(elementId)?.getVisibleDatasetCount() ?? 0,
+        // chartjs-plugin-zoom adds these chart methods when it is registered; without it (or a chart) the zoom
+        // operations do nothing and the queries return the plugin's own values for an unzoomed chart.
+        getZoomLevel: (elementId) => {
+            const level = core.get(elementId)?.getZoomLevel?.();
+            return Number.isFinite(level) ? level : 1;
+        },
         hide: (elementId, datasetIndex, dataIndex) => updateVisibility(elementId, datasetIndex, dataIndex, false),
         initialize: (elementId, type, data, options, plugins, dotNetObjectReference, eventOptions, hooks = {}) => {
             warnIfChartJsIsOutdated();
@@ -1215,8 +1221,11 @@ if (!window.blazorexpress.chartjs) {
             const chart = core.get(elementId);
             return !!chart && isInRange(datasetIndex, getDatasetCount(chart)) && chart.isDatasetVisible(datasetIndex);
         },
+        isZoomedOrPanned: (elementId) => core.get(elementId)?.isZoomedOrPanned?.() === true,
+        pan: (elementId, x, y) => core.get(elementId)?.pan?.({ x: x ?? 0, y: y ?? 0 }, undefined, 'default'),
         render: (elementId) => core.get(elementId)?.render(),
         reset: (elementId) => core.get(elementId)?.reset(),
+        resetZoom: (elementId) => core.get(elementId)?.resetZoom?.('default'),
         resize: (elementId, width, height) => {
             let chart = core.get(elementId);
             if (chart) {
@@ -1321,6 +1330,16 @@ if (!window.blazorexpress.chartjs) {
             else {
                 console.warn(`The chart is not initialized. Initialize it and then call update.`);
             }
+        },
+        zoom: (elementId, factor) => core.get(elementId)?.zoom?.(factor, 'default'),
+        // The plugin parses min and max with the scale, so a category label or a date string (wall-clock or instant,
+        // read by the library's date adapter) works as well as a number. An unknown scale id does nothing.
+        zoomScale: (elementId, scaleId, min, max) => {
+            const chart = core.get(elementId);
+            if (!chart?.zoomScale || !chart.scales?.[scaleId])
+                return;
+
+            chart.zoomScale(scaleId, { min, max }, 'default');
         },
     };
 

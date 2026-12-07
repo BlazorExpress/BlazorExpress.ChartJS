@@ -69,15 +69,15 @@ public class AnnotationOptionsJsonTests
 
     [Fact]
     public void Value_NullLabel_Throws() =>
-        Assert.Throws<ArgumentNullException>(() => { ChartAnnotationValue value = (string)null!; });
+        Assert.Throws<ArgumentNullException>(() => { ChartAxisValue value = (string)null!; });
 
     [Fact]
     public void Value_Equality_ComparesTheSentValue()
     {
-        Assert.Equal((ChartAnnotationValue)"Mar", (ChartAnnotationValue)"Mar");
-        Assert.Equal((ChartAnnotationValue)2, (ChartAnnotationValue)2.0);
-        Assert.NotEqual((ChartAnnotationValue)"2", (ChartAnnotationValue)2);
-        Assert.Equal("2026-01-05", ((ChartAnnotationValue)new DateOnly(2026, 1, 5)).ToString());
+        Assert.Equal((ChartAxisValue)"Mar", (ChartAxisValue)"Mar");
+        Assert.Equal((ChartAxisValue)2, (ChartAxisValue)2.0);
+        Assert.NotEqual((ChartAxisValue)"2", (ChartAxisValue)2);
+        Assert.Equal("2026-01-05", ((ChartAxisValue)new DateOnly(2026, 1, 5)).ToString());
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class AnnotationOptionsJsonTests
         ["polygon"] = new ChartPolygonAnnotation()
     };
 
-    private static Dictionary<string, ChartAnnotationValue> Values => new()
+    private static Dictionary<string, ChartAxisValue> Values => new()
     {
         ["number"] = 3.5,
         ["label"] = "Week 47",

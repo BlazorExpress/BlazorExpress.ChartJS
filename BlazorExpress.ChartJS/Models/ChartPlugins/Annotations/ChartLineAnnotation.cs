@@ -47,8 +47,8 @@ public class ChartLineAnnotation : ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the value where the line ends on the scale set by ScaleID: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? EndValue { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? EndValue { get; set; }
 
     /// <summary>
     /// Gets or sets the label drawn on the annotation.
@@ -87,8 +87,8 @@ public class ChartLineAnnotation : ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the value the line is drawn at on the scale set by ScaleID: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? Value { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? Value { get; set; }
 
     #endregion
 }

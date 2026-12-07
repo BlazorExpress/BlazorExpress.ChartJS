@@ -124,8 +124,8 @@ public class ChartPolygonAnnotation : ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the position on the x axis: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? XValue { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? XValue { get; set; }
 
     /// <summary>
     /// Gets or sets the vertical offset from the position, in pixels.
@@ -150,8 +150,8 @@ public class ChartPolygonAnnotation : ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the position on the y axis: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? YValue { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? YValue { get; set; }
 
     #endregion
 }

@@ -690,6 +690,65 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     internal static object?[] GetUpdateModeArguments(ChartUpdateMode mode) =>
         mode.ToChartJsMode() is { } chartJsMode ? [chartJsMode] : [];
 
+    /// <summary>
+    /// Reads the zoom level of a chart that uses chartjs-plugin-zoom: 1 when there is no chart or the plugin is not registered.
+    /// </summary>
+    internal async Task<double> GetZoomLevelCoreAsync() => await SafeInvokeAsync(ChartInterop.GetZoomLevel, 1d, Id);
+
+    /// <summary>
+    /// Reads whether a chart that uses chartjs-plugin-zoom is zoomed or panned: <see langword="false" /> when there is no chart or the plugin is not registered.
+    /// </summary>
+    internal async Task<bool> IsZoomedOrPannedCoreAsync() => await SafeInvokeAsync(ChartInterop.IsZoomedOrPanned, false, Id);
+
+    /// <summary>
+    /// Pans a chart that uses chartjs-plugin-zoom by a number of pixels.
+    /// </summary>
+    internal async Task PanCoreAsync(double deltaX, double deltaY)
+    {
+        if (!double.IsFinite(deltaX))
+            throw new ArgumentOutOfRangeException(nameof(deltaX), deltaX, "The pan distance must be a finite number.");
+
+        if (!double.IsFinite(deltaY))
+            throw new ArgumentOutOfRangeException(nameof(deltaY), deltaY, "The pan distance must be a finite number.");
+
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.Pan, Id, deltaX, deltaY);
+    }
+
+    /// <summary>
+    /// Resets the zoom and pan of a chart that uses chartjs-plugin-zoom.
+    /// </summary>
+    internal async Task ResetZoomCoreAsync()
+    {
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.ResetZoom, Id);
+    }
+
+    /// <summary>
+    /// Zooms a chart that uses chartjs-plugin-zoom by a factor.
+    /// </summary>
+    internal async Task ZoomCoreAsync(double factor)
+    {
+        if (!double.IsFinite(factor) || factor <= 0)
+            throw new ArgumentOutOfRangeException(nameof(factor), factor, "The zoom factor must be a finite number above 0.");
+
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.Zoom, Id, factor);
+    }
+
+    /// <summary>
+    /// Zooms one scale of a chart that uses chartjs-plugin-zoom to a range.
+    /// </summary>
+    internal async Task ZoomScaleCoreAsync(string scaleId, ChartAxisValue min, ChartAxisValue max)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(scaleId);
+        ArgumentNullException.ThrowIfNull(min);
+        ArgumentNullException.ThrowIfNull(max);
+
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.ZoomScale, Id, scaleId, min, max);
+    }
+
     #endregion
 
     #region Protected Methods

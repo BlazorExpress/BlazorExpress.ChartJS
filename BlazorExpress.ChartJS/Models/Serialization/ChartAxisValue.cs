@@ -3,15 +3,15 @@ using System.Globalization;
 namespace BlazorExpress.ChartJS;
 
 /// <summary>
-/// A position of an annotation on an axis: assign a number, a category label (<see cref="string" />),
+/// A position on an axis, used by annotations and by zooming to a range: assign a number, a category label (<see cref="string" />),
 /// or a <see cref="DateOnly" />, <see cref="DateTime" /> or <see cref="DateTimeOffset" /> on a time axis.
 /// <para>
 /// Dates follow the rule of <see cref="ChartTimeValue" />: a <see cref="DateOnly" /> or an <see cref="DateTimeKind.Unspecified" /> <see cref="DateTime" />
 /// is a wall-clock value, the same in every browser time zone; other values are exact instants.
 /// </para>
 /// </summary>
-[JsonConverter(typeof(ChartAnnotationValueJsonConverter))]
-public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
+[JsonConverter(typeof(ChartAxisValueJsonConverter))]
+public sealed class ChartAxisValue : IEquatable<ChartAxisValue>
 {
     #region Fields and Constants
 
@@ -23,9 +23,9 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
 
     #region Constructors and Finalizers
 
-    private ChartAnnotationValue(double number) => this.number = number;
+    private ChartAxisValue(double number) => this.number = number;
 
-    private ChartAnnotationValue(string text) => this.text = text;
+    private ChartAxisValue(string text) => this.text = text;
 
     #endregion
 
@@ -40,7 +40,7 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
     /// <param name="right">The second position.</param>
     [AddedVersion("2.1.0")]
     [Description("Determines whether two positions are the same.")]
-    public static bool operator ==(ChartAnnotationValue? left, ChartAnnotationValue? right) => Equals(left, right);
+    public static bool operator ==(ChartAxisValue? left, ChartAxisValue? right) => Equals(left, right);
 
     /// <summary>
     /// Creates a position in scale units, or a category index on a category axis.
@@ -48,7 +48,7 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
     /// <param name="number">The position.</param>
     [AddedVersion("2.1.0")]
     [Description("Creates a position in scale units, or a category index on a category axis.")]
-    public static implicit operator ChartAnnotationValue(double number) => new(number);
+    public static implicit operator ChartAxisValue(double number) => new(number);
 
     /// <summary>
     /// Creates a position at a category label.
@@ -57,7 +57,7 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
     /// <exception cref="ArgumentNullException"><paramref name="label" /> is <see langword="null" />.</exception>
     [AddedVersion("2.1.0")]
     [Description("Creates a position at a category label.")]
-    public static implicit operator ChartAnnotationValue(string label) => new(label ?? throw new ArgumentNullException(nameof(label)));
+    public static implicit operator ChartAxisValue(string label) => new(label ?? throw new ArgumentNullException(nameof(label)));
 
     /// <summary>
     /// Creates a wall-clock date position on a time axis.
@@ -65,7 +65,7 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
     /// <param name="date">The date.</param>
     [AddedVersion("2.1.0")]
     [Description("Creates a wall-clock date position on a time axis.")]
-    public static implicit operator ChartAnnotationValue(DateOnly date) => new(((ChartTimeValue)date).ToString());
+    public static implicit operator ChartAxisValue(DateOnly date) => new(((ChartTimeValue)date).ToString());
 
     /// <summary>
     /// Creates a date and time position on a time axis: wall-clock from an <see cref="DateTimeKind.Unspecified" /> value, otherwise an exact instant.
@@ -73,7 +73,7 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
     /// <param name="dateTime">The date and time.</param>
     [AddedVersion("2.1.0")]
     [Description("Creates a date and time position on a time axis: wall-clock from an Unspecified value, otherwise an exact instant.")]
-    public static implicit operator ChartAnnotationValue(DateTime dateTime) => new(((ChartTimeValue)dateTime).ToString());
+    public static implicit operator ChartAxisValue(DateTime dateTime) => new(((ChartTimeValue)dateTime).ToString());
 
     /// <summary>
     /// Creates an exact instant position on a time axis.
@@ -81,7 +81,7 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
     /// <param name="dateTimeOffset">The date, time and offset.</param>
     [AddedVersion("2.1.0")]
     [Description("Creates an exact instant position on a time axis.")]
-    public static implicit operator ChartAnnotationValue(DateTimeOffset dateTimeOffset) => new(((ChartTimeValue)dateTimeOffset).ToString());
+    public static implicit operator ChartAxisValue(DateTimeOffset dateTimeOffset) => new(((ChartTimeValue)dateTimeOffset).ToString());
 
     /// <summary>
     /// Determines whether two positions are different.
@@ -90,13 +90,13 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
     /// <param name="right">The second position.</param>
     [AddedVersion("2.1.0")]
     [Description("Determines whether two positions are different.")]
-    public static bool operator !=(ChartAnnotationValue? left, ChartAnnotationValue? right) => !Equals(left, right);
+    public static bool operator !=(ChartAxisValue? left, ChartAxisValue? right) => !Equals(left, right);
 
     /// <inheritdoc />
-    public bool Equals(ChartAnnotationValue? other) => other is not null && number == other.number && string.Equals(text, other.text, StringComparison.Ordinal);
+    public bool Equals(ChartAxisValue? other) => other is not null && number == other.number && string.Equals(text, other.text, StringComparison.Ordinal);
 
     /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is ChartAnnotationValue other && Equals(other);
+    public override bool Equals(object? obj) => obj is ChartAxisValue other && Equals(other);
 
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(number, text is null ? 0 : StringComparer.Ordinal.GetHashCode(text));
@@ -125,18 +125,18 @@ public sealed class ChartAnnotationValue : IEquatable<ChartAnnotationValue>
 }
 
 /// <summary>
-/// Writes a <see cref="ChartAnnotationValue" /> as a number or a string. Reading is not supported.
+/// Writes a <see cref="ChartAxisValue" /> as a number or a string. Reading is not supported.
 /// </summary>
-internal sealed class ChartAnnotationValueJsonConverter : JsonConverter<ChartAnnotationValue>
+internal sealed class ChartAxisValueJsonConverter : JsonConverter<ChartAxisValue>
 {
     #region Methods
 
     #region Public Methods
 
-    public override ChartAnnotationValue Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-        throw new NotSupportedException($"{nameof(ChartAnnotationValue)} is only written to JSON.");
+    public override ChartAxisValue Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        throw new NotSupportedException($"{nameof(ChartAxisValue)} is only written to JSON.");
 
-    public override void Write(Utf8JsonWriter writer, ChartAnnotationValue value, JsonSerializerOptions options) => value.Write(writer);
+    public override void Write(Utf8JsonWriter writer, ChartAxisValue value, JsonSerializerOptions options) => value.Write(writer);
 
     #endregion
 

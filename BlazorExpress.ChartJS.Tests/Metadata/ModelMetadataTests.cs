@@ -32,7 +32,7 @@ public class ModelMetadataTests
         typeof(ChartPluginsZoomPinch), typeof(ChartPluginsZoomWheel), typeof(ChartPluginsZoomZoom), typeof(ChartZoomLimitValue),
         typeof(ChartPluginsAnnotation), typeof(ChartPluginsAnnotationCommon), typeof(ChartPluginsAnnotationInteraction), typeof(DoughnutChartPluginsAnnotation),
         typeof(ChartAnnotation), typeof(ChartAnnotationArrowHeads), typeof(ChartAnnotationCallout), typeof(ChartAnnotationFont), typeof(ChartAnnotationLabel),
-        typeof(ChartAnnotationValue), typeof(ChartBoxAnnotation), typeof(ChartDoughnutLabelAnnotation), typeof(ChartEllipseAnnotation),
+        typeof(ChartAxisValue), typeof(ChartBoxAnnotation), typeof(ChartDoughnutLabelAnnotation), typeof(ChartEllipseAnnotation),
         typeof(ChartLabelAnnotation), typeof(ChartLineAnnotation), typeof(ChartPointAnnotation), typeof(ChartPolygonAnnotation)
     ];
 

@@ -199,6 +199,15 @@ public partial class LineChart : ChartComponentBase
         await AddTimeLabelDataAsync(chartData, dataLabel, data, LineChartInterop.AddDatasetsData);
 
     /// <summary>
+    /// Asynchronously gets the zoom level of the chart (chartjs-plugin-zoom <c>getZoomLevel</c>): 1 when not zoomed, above 1 when zoomed in.
+    /// </summary>
+    /// <returns>The zoom level, or 1 when there is no chart (not rendered, disposed, or the circuit is disconnected) or the zoom plugin is not registered.</returns>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously gets the zoom level of the chart: 1 when not zoomed, above 1 when zoomed in.")]
+    [MethodReturnTypeName("Task<double>")]
+    public async Task<double> GetZoomLevelAsync() => await GetZoomLevelCoreAsync();
+
+    /// <summary>
     /// Asynchronously initializes the chart with the specified data and options.
     /// </summary>
     /// <remarks>This method prepares the chart for rendering by invoking the necessary JavaScript functions
@@ -229,6 +238,42 @@ public partial class LineChart : ChartComponentBase
         var data = new { Labels = chartData.LabelsValue, Datasets = datasets };
         await SafeInvokeVoidAsync(LineChartInterop.Initialize, Id, GetChartType(), data, (LineChartOptions)chartOptions, plugins, DotNetObjectReference, EventOptions);
     }
+
+    /// <summary>
+    /// Asynchronously gets whether the chart is zoomed or panned (chartjs-plugin-zoom <c>isZoomedOrPanned</c>).
+    /// </summary>
+    /// <returns>
+    /// <see langword="true" /> when the chart is zoomed or panned; <see langword="false" /> when it is not, or there is no chart
+    /// (not rendered, disposed, or the circuit is disconnected) or the zoom plugin is not registered.
+    /// </returns>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously gets whether the chart is zoomed or panned.")]
+    [MethodReturnTypeName("Task<bool>")]
+    public async Task<bool> IsZoomedOrPannedAsync() => await IsZoomedOrPannedCoreAsync();
+
+    /// <summary>
+    /// Asynchronously pans the chart by a number of pixels (chartjs-plugin-zoom <c>pan</c>), within the pan limits.
+    /// A positive <paramref name="deltaX" /> moves the view to earlier values on the x axis, as dragging to the right does.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, or the zoom plugin is not registered.</remarks>
+    /// <param name="deltaX">The horizontal distance, in pixels.</param>
+    /// <param name="deltaY">The vertical distance, in pixels. Default is 0.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="deltaX" /> or <paramref name="deltaY" /> is not a finite number.</exception>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously pans the chart by a number of pixels, within the pan limits.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task PanAsync(double deltaX, double deltaY = 0) => await PanCoreAsync(deltaX, deltaY);
+
+    /// <summary>
+    /// Asynchronously resets the zoom and pan of the chart (chartjs-plugin-zoom <c>resetZoom</c>), back to the range of the options the app last sent.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, or the zoom plugin is not registered.</remarks>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously resets the zoom and pan of the chart, back to the range of the options the app last sent.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task ResetZoomAsync() => await ResetZoomCoreAsync();
 
     /// <summary>
     /// Asynchronously updates the chart with the specified data and options.
@@ -274,6 +319,35 @@ public partial class LineChart : ChartComponentBase
         var data = new { Labels = chartData.LabelsValue, Datasets = datasets };
         await SafeInvokeVoidAsync(LineChartInterop.Update, [Id, GetChartType(), data, (LineChartOptions)chartOptions, .. GetUpdateModeArguments(mode)]);
     }
+
+    /// <summary>
+    /// Asynchronously zooms the chart by a factor (chartjs-plugin-zoom <c>zoom</c>), in the directions of the zoom mode and within the zoom limits.
+    /// A factor above 1 zooms in and below 1 zooms out; for example 1.2 zooms in by 20%.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, or the zoom plugin is not registered.</remarks>
+    /// <param name="factor">The zoom factor, above 0.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="factor" /> is 0 or less, or not a finite number.</exception>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously zooms the chart by a factor: above 1 zooms in, below 1 zooms out.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task ZoomAsync(double factor) => await ZoomCoreAsync(factor);
+
+    /// <summary>
+    /// Asynchronously zooms one scale to a range (chartjs-plugin-zoom <c>zoomScale</c>), for example the last 7 days of a time axis.
+    /// Give numbers, category labels or dates, as the scale holds them; dates follow the wall-clock and instant rule of <see cref="ChartTimeValue" />.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, the zoom plugin is not registered, or the chart has no scale <paramref name="scaleId" />.</remarks>
+    /// <param name="scaleId">The scale id, such as <c>x</c> or <c>y</c>.</param>
+    /// <param name="min">The start of the range.</param>
+    /// <param name="max">The end of the range.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException"><paramref name="scaleId" /> is <see langword="null" />, empty or white space.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="min" /> or <paramref name="max" /> is <see langword="null" />.</exception>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously zooms one scale to a range of numbers, category labels or dates.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task ZoomScaleAsync(string scaleId, ChartAxisValue min, ChartAxisValue max) => await ZoomScaleCoreAsync(scaleId, min, max);
 
     #endregion
 

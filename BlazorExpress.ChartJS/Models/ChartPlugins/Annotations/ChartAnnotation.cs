@@ -4,7 +4,7 @@ namespace BlazorExpress.ChartJS;
 /// A chartjs-plugin-annotation annotation on a cartesian chart, set in <see cref="ChartPluginsAnnotation.Annotations" /> under its name.
 /// Use a derived type: <see cref="ChartLineAnnotation" />, <see cref="ChartBoxAnnotation" />, <see cref="ChartLabelAnnotation" />, <see cref="ChartPointAnnotation" />,
 /// <see cref="ChartEllipseAnnotation" /> or <see cref="ChartPolygonAnnotation" />; each is sent with its <c>type</c>.
-/// Positions take a number, a category label or a date (<see cref="ChartAnnotationValue" />).
+/// Positions take a number, a category label or a date (<see cref="ChartAxisValue" />).
 /// <para>
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/options.html" /> for more information.
 /// </para>
@@ -235,8 +235,8 @@ public abstract class ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the right edge on the x axis: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? XMax { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? XMax { get; set; }
 
     /// <summary>
     /// Gets or sets the left edge on the x axis: a number, a category label or a date.
@@ -248,8 +248,8 @@ public abstract class ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the left edge on the x axis: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? XMin { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? XMin { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the x axis the annotation is placed on.
@@ -275,8 +275,8 @@ public abstract class ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the top edge on the y axis: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? YMax { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? YMax { get; set; }
 
     /// <summary>
     /// Gets or sets the bottom edge on the y axis: a number, a category label or a date.
@@ -288,8 +288,8 @@ public abstract class ChartAnnotation
     [DefaultValue(null)]
     [Description("Gets or sets the bottom edge on the y axis: a number, a category label or a date.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("ChartAnnotationValue?")]
-    public ChartAnnotationValue? YMin { get; set; }
+    [ParameterTypeName("ChartAxisValue?")]
+    public ChartAxisValue? YMin { get; set; }
 
     /// <summary>
     /// Gets or sets the id of the y axis the annotation is placed on.
