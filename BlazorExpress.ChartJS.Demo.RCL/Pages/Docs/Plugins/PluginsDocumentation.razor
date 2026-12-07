@@ -89,7 +89,7 @@
             <ol>
                 <li>In your own script file, call <code>blazorexpress.chartjs.registerPlugin(name, plugin)</code> for each plugin, before any chart that uses it is created. The plugin is a Chart.js plugin object with an <code>id</code>.</li>
                 <li>Pass the names as the plugins argument of <code>InitializeAsync</code>, for example <code>["demo.canvasBackground"]</code>. Only charts that list a name use that plugin.</li>
-                <li>Set <code>Options.Plugins.Custom</code>: each key is a plugin <code>id</code>, sent to Chart.js as <code>options.plugins.&lt;id&gt;</code>. Function options take a <code>ChartFunction</code>, like any other option.</li>
+                <li>Set <code>Options.Plugins.Custom</code>: each key is a plugin <code>id</code>, sent to Chart.js as <code>options.plugins.&lt;id&gt;</code>. Function options take a <code>ChartFunction</code>, like any other option. A key that a typed property already sends, such as <code>tooltip</code> or <code>zoom</code>, throws an <code>ArgumentException</code>: set that property instead.</li>
             </ol>
             <ul>
                 <li>Names are looked up only in this registry, never on <code>window</code> or by running code. An unknown name logs one console error, and the chart is drawn without it.</li>

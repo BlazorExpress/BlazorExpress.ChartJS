@@ -42,6 +42,43 @@ public class OptionsValidationTests : BunitContext
         Assert.Equal("right", sent.GetProperty("scales").GetProperty("y").GetProperty("position").GetString());
     }
 
+    // Plugins.Custom is written after the typed plugin properties, so a key they already write would be sent twice and the
+    // browser would keep only the last copy. It is refused before anything is sent.
+    [Theory]
+    [MemberData(nameof(TypedPluginKeys))]
+    public async Task CustomKeyOfTypedPlugin_ThrowsBeforeInterop(string chartType, string operation, string key)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var chart = ChartTestData.RenderChart(this, chartType);
+        var options = ChartTestData.CreateOptions(chartType);
+        GetPlugins(options).Custom = new() { [key] = new { Enabled = false } };
+        var invocationsBefore = JSInterop.Invocations.Count;
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => RunAsync(chart, chartType, operation, options));
+
+        Assert.StartsWith($"Plugins.Custom cannot set \"{key}\"", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(invocationsBefore, JSInterop.Invocations.Count);
+    }
+
+    // A key that no typed property writes is sent, such as zoom on a doughnut chart, which has no typed zoom options.
+    [Theory]
+    [InlineData("bar", "canvasBackground")]
+    [InlineData("doughnut", "zoom")]
+    [InlineData("pie", "annotation")]
+    [InlineData("radar", "canvasBackground")]
+    public async Task CustomKeyOfOtherPlugin_IsSent(string chartType, string key)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var chart = ChartTestData.RenderChart(this, chartType);
+        var options = ChartTestData.CreateOptions(chartType);
+        GetPlugins(options).Custom = new() { [key] = new { Color = "#ffffff" } };
+
+        await chart.InitializeAsync(ChartTestData.CreateChartData(chartType), options);
+
+        var sent = ChartTestData.Serialize(JSInterop.Invocations.Last(i => i.Identifier.EndsWith(".initialize", StringComparison.Ordinal)).Arguments[3]);
+        Assert.Equal("#ffffff", sent.GetProperty("plugins").GetProperty(key).GetProperty("color").GetString());
+    }
+
     #endregion
 
     #region Private Methods
@@ -53,6 +90,20 @@ public class OptionsValidationTests : BunitContext
 
         return options;
     }
+
+    private static ChartPlugins GetPlugins(IChartOptions options) =>
+        options switch
+        {
+            BarChartOptions o => o.Plugins,
+            BubbleChartOptions o => o.Plugins,
+            DoughnutChartOptions o => o.Plugins,
+            LineChartOptions o => o.Plugins,
+            PieChartOptions o => o.Plugins,
+            PolarAreaChartOptions o => o.Plugins,
+            RadarChartOptions o => o.Plugins,
+            ScatterChartOptions o => o.Plugins,
+            _ => throw new ArgumentOutOfRangeException(nameof(options))
+        };
 
     private static Scales GetScales(IChartOptions options) =>
         options switch
@@ -95,6 +146,32 @@ public class OptionsValidationTests : BunitContext
     }
 
     public static TheoryData<string> ChartTypes => new() { "base", "bar", "bubble", "line", "scatter" };
+
+    public static TheoryData<string, string, string> TypedPluginKeys
+    {
+        get
+        {
+            var data = new TheoryData<string, string, string>();
+
+            foreach (var operation in new[] { "InitializeAsync", "UpdateAsync" })
+            {
+                foreach (var chartType in new[] { "bar", "bubble", "doughnut", "line", "pie", "polarArea", "radar", "scatter" })
+                {
+                    data.Add(chartType, operation, "tooltip");
+                    data.Add(chartType, operation, "legend");
+                    data.Add(chartType, operation, "datalabels");
+                    data.Add(chartType, operation, chartType is "pie" or "polarArea" or "radar" ? "title" : "annotation");
+                }
+
+                foreach (var chartType in new[] { "bar", "bubble", "line", "scatter" })
+                    data.Add(chartType, operation, "zoom");
+
+                data.Add("line", operation, "tooltipLine");
+            }
+
+            return data;
+        }
+    }
 
     #endregion
 }

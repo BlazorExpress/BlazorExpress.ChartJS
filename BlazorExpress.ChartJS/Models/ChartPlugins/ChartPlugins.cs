@@ -26,7 +26,7 @@ public class ChartPlugins
     /// <summary>
     /// Gets or sets the options of plugins the app registered by name with <c>blazorexpress.chartjs.registerPlugin</c>, keyed by each plugin's id.
     /// Each entry is sent as <c>options.plugins.&lt;id&gt;</c>, so the plugin reads it as its options. List the registered name in the chart's plugin names too.
-    /// An id that the library already types (such as <c>legend</c>, <c>zoom</c> or <c>annotation</c>) is not supported here.
+    /// An id that a typed property of the chart's plugins class sends (such as <c>legend</c>, <c>tooltip</c> or <c>zoom</c>) throws an <see cref="ArgumentException" /> when the chart is initialized or updated.
     /// <para>
     /// Default value is <see langword="null" />.
     /// </para>
