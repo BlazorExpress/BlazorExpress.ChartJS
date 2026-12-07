@@ -77,7 +77,14 @@
         if (firstRender)
         {
             dotNetRef = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("demoForecastEditor.connect", dragEndFunction, dotNetRef);
+            try
+            {
+                await JS.InvokeVoidAsync("demoForecastEditor.connect", dragEndFunction, dotNetRef);
+            }
+            catch (JSException)
+            {
+                // The script above is not loaded: the chart still draws, but dragged values don't reach .NET.
+            }
 
             // The plugin is used only by charts that list its name.
             await lineChart.InitializeAsync(chartData, options, ["dragData"]);

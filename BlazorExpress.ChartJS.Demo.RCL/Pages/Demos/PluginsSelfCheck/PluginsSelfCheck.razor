@@ -130,9 +130,15 @@ else
         return Task.CompletedTask;
     }
 
-    private async Task<ChartState> StateAsync(string? id) => await JS.InvokeAsync<ChartState>("pluginsSelfCheck.state", id);
+    // Every call into the page's script goes through here. RunAsync catches a JSException and reports it as a failed case,
+    // so the page always shows a result; a guard around each call would only hide which case stopped the run.
+#pragma warning disable BL0016
+    private async Task<T> JsAsync<T>(string identifier, params object?[] args) => await JS.InvokeAsync<T>(identifier, args);
+#pragma warning restore BL0016
 
-    private async Task<int> CountErrorsAsync(string text) => await JS.InvokeAsync<int>("pluginsSelfCheck.countErrors", text);
+    private async Task<ChartState> StateAsync(string? id) => await JsAsync<ChartState>("pluginsSelfCheck.state", id);
+
+    private async Task<int> CountErrorsAsync(string text) => await JsAsync<int>("pluginsSelfCheck.countErrors", text);
 
     private static ChartPluginsZoom WheelZoom(ChartZoomMode mode, string? onZoomComplete = null) => new()
     {
@@ -169,7 +175,7 @@ else
     {
         try
         {
-            var begin = await JS.InvokeAsync<BeginResult>("pluginsSelfCheck.begin");
+            var begin = await JsAsync<BeginResult>("pluginsSelfCheck.begin");
             Check("chartjs-plugin-zoom is loaded (AC-01)", "True", $"{begin.ZoomLoaded}", begin.ZoomLoaded);
             Check("chartjs-plugin-annotation is loaded (AC-07)", "True", $"{begin.AnnotationLoaded}", begin.AnnotationLoaded);
             Check("Bad registerPlugin calls return false (AC-10)", "false,false,false", begin.BadRegistrations, begin.BadRegistrations == "false,false,false");
@@ -190,13 +196,13 @@ else
     private async Task RunPluginCasesAsync()
     {
         // AC-11: zoom options on a chart while chartjs-plugin-zoom is not registered: one warning, and the chart still draws.
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.unregisterZoom");
+        await JsAsync<bool>("pluginsSelfCheck.unregisterZoom");
         var missingOptions = new LineChartOptions();
         missingOptions.Plugins.Zoom = WheelZoom(ChartZoomMode.X);
         await missingZoom.InitializeAsync(new ChartData { Labels = DayLabels(10), Datasets = [new LineChartDataset { Label = "Values", Data = Wave(10, 20) }] }, missingOptions);
         await Task.Delay(300);
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.registerZoom");
-        var missingWarnings = await JS.InvokeAsync<int>("pluginsSelfCheck.countWarnings", "chartjs-plugin-zoom is not loaded");
+        await JsAsync<bool>("pluginsSelfCheck.registerZoom");
+        var missingWarnings = await JsAsync<int>("pluginsSelfCheck.countWarnings", "chartjs-plugin-zoom is not loaded");
         Check("Zoom options without the plugin: one warning naming chartjs-plugin-zoom (AC-11)", "1", $"{missingWarnings}", missingWarnings == 1);
         var missingState = await StateAsync(missingZoom.Id);
         Check("Zoom options without the plugin: the chart still draws (AC-11)", "> 0", $"{missingState.AreaWidth}", missingState.AreaWidth > 0);
@@ -321,7 +327,7 @@ else
     {
         // AC-01 and AC-04: wheel zoom narrows the range and raises OnZoomComplete with labels; the consumer's own onZoomComplete still runs.
         var before = await StateAsync(zoomLine.Id);
-        var afterWheel = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", zoomLine.Id, -100);
+        var afterWheel = await JsAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", zoomLine.Id, -100);
         var beforeSpan = before.Scales["x"].Max - before.Scales["x"].Min;
         var wheelSpan = afterWheel["x"].Max - afterWheel["x"].Min;
         Check("Wheel zoom narrows the x range (AC-01)", $"< {F(beforeSpan)}", F(wheelSpan), wheelSpan < beforeSpan);
@@ -332,16 +338,16 @@ else
         Check("OnZoomComplete sends the x range with labels (AC-04)", $"D{(int)afterWheel["x"].Min + 1} to D{(int)afterWheel["x"].Max + 1}",
             $"{range?.MinLabel} to {range?.MaxLabel}", range?.MinLabel == $"D{(int)afterWheel["x"].Min + 1}" && range?.MaxLabel == $"D{(int)afterWheel["x"].Max + 1}");
         Check("OnZoomComplete sends a zoom level above 1 (AC-04)", "> 1", F(zoomEvent?.ZoomLevel ?? 0), zoomEvent?.ZoomLevel > 1);
-        var counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        var counters = await JsAsync<Counters>("pluginsSelfCheck.read");
         Check("The app's own onZoomComplete function still runs (AC-04)", "1", $"{counters.ZoomComplete}", counters.ZoomComplete == 1);
 
         // AC-06: the click that ends a pan is not a data click; a plain click still is.
-        var afterPan = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.pan", zoomLine.Id, -120, 0);
+        var afterPan = await JsAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.pan", zoomLine.Id, -120, 0);
         Check("Pointer pan moves the x range (AC-01)", $"> {F(afterWheel["x"].Min)}", F(afterPan["x"].Min), afterPan["x"].Min > afterWheel["x"].Min);
         Check("Pan raises OnPanComplete (AC-04)", "1", $"{zoomLinePans.Count}", zoomLinePans.Count == 1);
         Check("The click that ends a pan raises no OnClick (AC-06)", "0", $"{zoomLineClicks}", zoomLineClicks == 0);
         var middle = (int)Math.Round((afterPan["x"].Min + afterPan["x"].Max) / 2);
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.clickPoint", zoomLine.Id, 0, middle);
+        await JsAsync<bool>("pluginsSelfCheck.clickPoint", zoomLine.Id, 0, middle);
         Check("A plain click on a point still raises OnClick (AC-06)", "1", $"{zoomLineClicks}", zoomLineClicks == 1);
 
         // AC-03: the zoom methods.
@@ -383,21 +389,21 @@ else
 
         // AC-06 and chartjs-plugin-zoom #256: a drag zoom raises no OnClick, and a legend click toggles a dataset without starting a zoom.
         var barBefore = await StateAsync(dragBar.Id);
-        var afterDrag = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.drag", dragBar.Id, 0.2, 0.3, 0.6, 0.7);
+        var afterDrag = await JsAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.drag", dragBar.Id, 0.2, 0.3, 0.6, 0.7);
         var dragSpan = afterDrag["x"].Max - afterDrag["x"].Min;
         var barSpan = barBefore.Scales["x"].Max - barBefore.Scales["x"].Min;
         Check("Drag zoom narrows the x range (AC-01)", $"< {F(barSpan)}", F(dragSpan), dragSpan < barSpan);
         Check("Drag zoom raises OnZoomComplete (AC-04)", "1", $"{dragBarZooms.Count}", dragBarZooms.Count == 1);
         Check("The click that ends a drag zoom raises no OnClick (AC-06)", "0", $"{dragBarClicks}", dragBarClicks == 0);
         await dragBar.ResetZoomAsync();
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.clickLegend", dragBar.Id, 0);
+        await JsAsync<bool>("pluginsSelfCheck.clickLegend", dragBar.Id, 0);
         var afterLegend = await StateAsync(dragBar.Id);
         Check("Legend click hides its dataset (#256)", "True", $"{afterLegend.HiddenDatasets.FirstOrDefault()}", afterLegend.HiddenDatasets.FirstOrDefault());
         Check("Legend click starts no drag zoom (#256)", "False", $"{afterLegend.IsZoomed}", !afterLegend.IsZoomed);
 
         // Bubble: wheel zoom works on the fourth chart type.
         var bubbleBefore = await StateAsync(bubble.Id);
-        var bubbleAfter = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", bubble.Id, -100);
+        var bubbleAfter = await JsAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", bubble.Id, -100);
         var bubbleSpanBefore = bubbleBefore.Scales["x"].Max - bubbleBefore.Scales["x"].Min;
         var bubbleSpanAfter = bubbleAfter["x"].Max - bubbleAfter["x"].Min;
         Check("Bubble chart: wheel zoom narrows the x range (AC-01)", $"< {F(bubbleSpanBefore)}", F(bubbleSpanAfter), bubbleSpanAfter < bubbleSpanBefore);
@@ -435,12 +441,12 @@ else
         Check("All six annotations are shown (AC-07)", "6", $"{state.Annotations.Count(a => a.Display)}", state.Annotations.Count(a => a.Display) == 6);
 
         // AC-09: enter, click and leave raise .NET events with the annotation key, and the annotation's own click function still runs.
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "enter");
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "click");
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "leave");
+        await JsAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "enter");
+        await JsAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "click");
+        await JsAsync<bool>("pluginsSelfCheck.annotationPointer", annotated.Id, "band", "leave");
         var events = string.Join(",", annotationEvents.Select(e => $"{e.Kind}:{e.Name}"));
         Check("Annotation enter, click and leave raise .NET events with the key (AC-09)", "enter:band,click:band,leave:band", events, events == "enter:band,click:band,leave:band");
-        var counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        var counters = await JsAsync<Counters>("pluginsSelfCheck.read");
         Check("The annotation's own click function still runs (AC-09)", "1", $"{counters.AnnotationClick}", counters.AnnotationClick == 1);
 
         // AC-08: an update changes, adds and removes annotations.
@@ -464,14 +470,14 @@ else
     private async Task RunRegistryCasesAsync()
     {
         // AC-10: a plugin registered by name draws with its Custom options and follows an update; unknown names log one error each.
-        var counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        var counters = await JsAsync<Counters>("pluginsSelfCheck.read");
         Check("Registered plugin draws with its Custom options (AC-10)", "#fff3cd", $"{counters.LastBackgroundColor}", counters.LastBackgroundColor == "#fff3cd" && counters.BackgroundDraws > 0);
         var state = await StateAsync(registry.Id);
         Check("Registered plugin is added to the chart's plugins (AC-10)", "selfCheckBackground", string.Join(",", state.Plugins), state.Plugins.Contains("selfCheckBackground"));
 
         await registry.UpdateAsync(RegistryData(), RegistryOptions("#d1e7dd"));
         await Task.Delay(300);
-        counters = await JS.InvokeAsync<Counters>("pluginsSelfCheck.read");
+        counters = await JsAsync<Counters>("pluginsSelfCheck.read");
         Check("Registered plugin follows a Custom options update (AC-10)", "#d1e7dd", $"{counters.LastBackgroundColor}", counters.LastBackgroundColor == "#d1e7dd");
 
         foreach (var name in new[] { "__proto__", "window.open", "selfCheck.unknown" })
@@ -484,12 +490,12 @@ else
     private async Task RunCombinationCasesAsync()
     {
         // AC-12: datalabels, annotation and zoom on one chart, with hover.
-        await JS.InvokeAsync<bool>("pluginsSelfCheck.hoverPoint", combo.Id, 0, 2);
+        await JsAsync<bool>("pluginsSelfCheck.hoverPoint", combo.Id, 0, 2);
         var comboState = await StateAsync(combo.Id);
         Check("Datalabels with annotation and zoom: all three on the chart (AC-12)", "datalabels, 1 annotation, zoom",
             $"{string.Join(",", comboState.Plugins)}, {comboState.Annotations.Count} annotation, zoom {comboState.ZoomLevel}",
             comboState.Plugins.Contains("datalabels") && comboState.Annotations.Count == 1);
-        var afterWheel = await JS.InvokeAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", combo.Id, -100);
+        var afterWheel = await JsAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.wheel", combo.Id, -100);
         Check("Datalabels with annotation and zoom: wheel zoom still works (AC-12)", "< 5", F(afterWheel["x"].Max - afterWheel["x"].Min), afterWheel["x"].Max - afterWheel["x"].Min < 5);
 
         // AC-16: an annotated chart created in a hidden container draws no annotations, then draws them once shown.
@@ -503,7 +509,7 @@ else
             $"{shownState.AreaWidth} wide, {shownState.Annotations.Count(a => a.Display)} shown", shownState.AreaWidth > 0 && shownState.Annotations.Count(a => a.Display) == 2);
 
         // No console errors or warnings beyond the expected ones.
-        var logs = await JS.InvokeAsync<ConsoleLogs>("pluginsSelfCheck.logs");
+        var logs = await JsAsync<ConsoleLogs>("pluginsSelfCheck.logs");
         var unexpectedErrors = logs.Errors.Where(e => !e.Contains("no plugin is registered as") && !e.Contains("registerPlugin")).ToList();
         Check("No unexpected console errors (AC-12, AC-16)", "none", unexpectedErrors.Count == 0 ? "none" : string.Join(" | ", unexpectedErrors), unexpectedErrors.Count == 0);
         var unexpectedWarnings = logs.Warnings.Where(w => !w.Contains("chartjs-plugin-zoom is not loaded")).ToList();
