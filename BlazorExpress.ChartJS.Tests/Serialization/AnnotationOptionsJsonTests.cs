@@ -62,6 +62,15 @@ public class AnnotationOptionsJsonTests
         Assert.False(json.TryGetProperty("xMin", out _));
     }
 
+    // chartjs-plugin-annotation has only these four interaction modes; any other name works as nearest.
+    [Theory]
+    [InlineData(ChartAnnotationInteractionMode.Point, "point")]
+    [InlineData(ChartAnnotationInteractionMode.Nearest, "nearest")]
+    [InlineData(ChartAnnotationInteractionMode.X, "x")]
+    [InlineData(ChartAnnotationInteractionMode.Y, "y")]
+    public void InteractionMode_IsSentAsThePluginModeName(ChartAnnotationInteractionMode mode, string expected) =>
+        Assert.Equal(expected, ChartTestData.Serialize(new ChartPluginsAnnotationInteraction { Mode = mode }).GetProperty("mode").GetString());
+
     [Theory]
     [MemberData(nameof(ValueCases))]
     public void Value_IsSentAsNumberLabelOrDate(string name, string expected) =>
@@ -114,13 +123,13 @@ public class AnnotationOptionsJsonTests
             Click = new ChartFunction("click"),
             Common = new() { DrawTime = ChartDrawTime.AfterDraw },
             Enter = new ChartFunction("enter"),
-            Interaction = new() { Axis = "x", Intersect = false, Mode = InteractionMode.Nearest },
+            Interaction = new() { Axis = "x", Intersect = false, Mode = ChartAnnotationInteractionMode.Point },
             Leave = new ChartFunction("leave")
         };
 
         Assert.Equal(
             "{\"click\":{\"$chartFunction\":\"click\"},\"clip\":false,\"common\":{\"drawTime\":\"afterDraw\"},\"enter\":{\"$chartFunction\":\"enter\"}," +
-            "\"interaction\":{\"axis\":\"x\",\"intersect\":false,\"mode\":\"nearest\"},\"leave\":{\"$chartFunction\":\"leave\"}}",
+            "\"interaction\":{\"axis\":\"x\",\"intersect\":false,\"mode\":\"point\"},\"leave\":{\"$chartFunction\":\"leave\"}}",
             ChartTestData.Serialize(annotation).GetRawText());
     }
 

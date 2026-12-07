@@ -168,18 +168,18 @@ public class ChartPluginsAnnotationInteraction
     public bool? Intersect { get; set; }
 
     /// <summary>
-    /// Gets or sets which annotations are found. See InteractionMode.
+    /// Gets or sets how the annotations under the pointer are found: point, nearest, x or y. The plugin's default is nearest.
     /// <para>
     /// Default value is <see langword="null" />.
     /// </para>
     /// </summary>
     [AddedVersion("2.1.0")]
     [DefaultValue(null)]
-    [Description("Gets or sets which annotations are found. See InteractionMode.")]
-    [JsonConverter(typeof(CamelCaseEnumConverter<InteractionMode>))]
+    [Description("Gets or sets how the annotations under the pointer are found: point, nearest, x or y.")]
+    [JsonConverter(typeof(CamelCaseEnumConverter<ChartAnnotationInteractionMode>))]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [ParameterTypeName("InteractionMode?")]
-    public InteractionMode? Mode { get; set; }
+    [ParameterTypeName("ChartAnnotationInteractionMode?")]
+    public ChartAnnotationInteractionMode? Mode { get; set; }
 
     #endregion
 }
