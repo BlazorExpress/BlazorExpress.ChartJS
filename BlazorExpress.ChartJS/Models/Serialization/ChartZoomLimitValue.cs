@@ -25,7 +25,8 @@ public sealed class ChartZoomLimitValue : IEquatable<ChartZoomLimitValue>
 
     #region Constructors and Finalizers
 
-    private ChartZoomLimitValue(double number) => this.number = number;
+    private ChartZoomLimitValue(double number) =>
+        this.number = double.IsFinite(number) ? number : throw new ArgumentOutOfRangeException(nameof(number), number, "The limit must be a finite number.");
 
     private ChartZoomLimitValue(string text) => this.text = text;
 
@@ -48,6 +49,7 @@ public sealed class ChartZoomLimitValue : IEquatable<ChartZoomLimitValue>
     /// Creates a limit in scale units.
     /// </summary>
     /// <param name="number">The limit.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="number" /> is not a finite number (<see cref="double.NaN" /> or infinity).</exception>
     [AddedVersion("2.1.0")]
     [Description("Creates a limit in scale units.")]
     public static implicit operator ChartZoomLimitValue(double number) => new(number);

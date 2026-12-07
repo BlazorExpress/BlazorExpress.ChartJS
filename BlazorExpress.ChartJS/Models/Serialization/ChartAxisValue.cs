@@ -23,7 +23,8 @@ public sealed class ChartAxisValue : IEquatable<ChartAxisValue>
 
     #region Constructors and Finalizers
 
-    private ChartAxisValue(double number) => this.number = number;
+    private ChartAxisValue(double number) =>
+        this.number = double.IsFinite(number) ? number : throw new ArgumentOutOfRangeException(nameof(number), number, "The position must be a finite number.");
 
     private ChartAxisValue(string text) => this.text = text;
 
@@ -46,6 +47,7 @@ public sealed class ChartAxisValue : IEquatable<ChartAxisValue>
     /// Creates a position in scale units, or a category index on a category axis.
     /// </summary>
     /// <param name="number">The position.</param>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="number" /> is not a finite number (<see cref="double.NaN" /> or infinity).</exception>
     [AddedVersion("2.1.0")]
     [Description("Creates a position in scale units, or a category index on a category axis.")]
     public static implicit operator ChartAxisValue(double number) => new(number);

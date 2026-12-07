@@ -134,6 +134,17 @@ public class ZoomMethodTests : BunitContext
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => chart.PanAsync(deltaX, deltaY));
     }
 
+    // A non-finite number cannot be written as JSON, so it is refused where the position or limit is made.
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void NonFiniteNumber_ToAxisValueOrZoomLimit_Throws(double number)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => (ChartAxisValue)number);
+        Assert.Throws<ArgumentOutOfRangeException>(() => (ChartZoomLimitValue)number);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
