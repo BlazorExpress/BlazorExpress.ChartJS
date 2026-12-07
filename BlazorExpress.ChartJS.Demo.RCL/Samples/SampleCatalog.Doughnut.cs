@@ -309,6 +309,20 @@ public static partial class SampleCatalog
                 ChartJsSampleUrl = "https://www.chartjs.org/docs/latest/samples/advanced/radial-gradient.html",
                 ApiLinks = [Api("DoughnutChartDataset", "doughnutchart-dataset-properties"), Api("DoughnutChartOptions", "doughnutchart-options-properties"), Api("ChartLayout", "chart-layout-properties"), Api("ChartFunction", "chart-function-properties"), Api("DoughnutChart parameters", "parameters")],
             },
+            new()
+            {
+                ChartKey = ChartKey,
+                Slug = "total-in-the-centre",
+                Title = "Total in the centre",
+                Description = "Cloud storage by type with the total used, 142 of 200 GB, written in the doughnut's hole and sized to fit.",
+                UseWhen = "a doughnut chart should show its total or a key figure in the middle, such as storage used, budget spent or progress.",
+                Category = SampleCategory.Plugins,
+                Tags = ["doughnut", "annotation"],
+                DemoTypes = [typeof(DoughnutChart_Demo_21_Total_In_The_Centre)],
+                IsNewIn210 = true,
+                ChartJsSampleUrl = null,
+                ApiLinks = [Api("DoughnutChartPluginsAnnotation", "doughnutchart-plugins-annotation-properties"), Api("ChartDoughnutLabelAnnotation", "chart-doughnut-label-annotation-properties"), Api("ChartAnnotationFont", "chart-annotation-font-properties"), Api("DoughnutChartOptions", "doughnutchart-options-properties")],
+            },
         ];
     }
 

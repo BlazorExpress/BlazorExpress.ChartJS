@@ -388,6 +388,24 @@
     </Block>
     <Demo Type="typeof(ScatterChart_Demo_21_Time_Sensor_Readings)" Tabs="true" />
 </SampleSection>
+
+<SampleSection Slug="drag-to-zoom">
+    <Block>
+        A buyer looks at sale prices against floor area and drags a rectangle around the homes they can afford. Drag zoom changes both axes at once; holding Ctrl and dragging pans instead. The text below the chart reports the ranges and zoom level from <code>OnZoomComplete</code>.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-zoom script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Set <code>Zoom = new ChartPluginsZoomZoom { Mode = ChartZoomMode.XY, Drag = new ChartPluginsZoomDrag { Enabled = true } }</code>. A drag draws a rectangle and zooms to it when released.</li>
+                <li>Set <code>Pan = new ChartPluginsZoomPan { Enabled = true, Mode = ChartZoomMode.XY, ModifierKey = ChartModifierKey.Ctrl }</code>, so a plain drag zooms and a Ctrl-drag pans.</li>
+                <li>Set <code>Limits</code> for <code>"x"</code> and <code>"y"</code> with <code>Min</code>, <code>Max</code> and <code>MinRange</code>, so the view stays on the data and is never zoomed in too far.</li>
+                <li>Call <code>ZoomAsync</code> and <code>ResetZoomAsync</code> from buttons, so the chart can also be zoomed from the keyboard.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(ScatterChart_Demo_22_Drag_To_Zoom)" Tabs="true" />
+</SampleSection>
 </CascadingValue>
 
 <SamplePageFooter ChartKey="@SampleChartKeys.ScatterChart" Sample="@Sample" />
