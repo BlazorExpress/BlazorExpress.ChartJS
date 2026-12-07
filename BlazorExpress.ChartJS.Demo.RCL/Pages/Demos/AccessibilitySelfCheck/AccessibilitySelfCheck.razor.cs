@@ -39,6 +39,7 @@ public partial class AccessibilitySelfCheck : ComponentBase
         ("docs", DemoRouteConstants.Docs_Getting_Started_Blazor_WebAssembly_NET8),
         ("docs", DemoRouteConstants.Docs_Getting_Started_Blazor_WebApp_NET_8_Interactive_Render_Mode_Server_Global_Location),
         ("docs", DemoRouteConstants.Docs_Accessibility),
+        ("docs", DemoRouteConstants.Docs_Plugins),
         ("docs", DemoRouteConstants.Docs_BarChart),
         ("docs", DemoRouteConstants.Docs_BubbleChart),
         ("docs", DemoRouteConstants.Docs_DoughnutChart),
