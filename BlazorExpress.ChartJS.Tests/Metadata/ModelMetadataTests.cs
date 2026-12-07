@@ -74,8 +74,32 @@ public class ModelMetadataTests
     [MemberData(nameof(NewTypeNames))]
     public void NewTypes_AreAddedIn130(string typeName)
     {
-        // Members added to these types in a later release (such as BubbleChartPlugins.Zoom in 2.1.0) carry that release instead.
-        var wrong = PublicProperties(Find(typeName)).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version is not ("2.0.0" or "2.1.0")).Select(p => p.Name);
+        // Only the plugin members added in 2.1.0 (such as BubbleChartPlugins.Zoom) carry that release instead.
+        var wrong = PublicProperties(Find(typeName))
+            .Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version is not { } version
+                || (version != "2.0.0" && !(version == "2.1.0" && IsPluginMemberAddedIn210(p))))
+            .Select(p => p.Name);
+
+        Assert.Empty(wrong);
+    }
+
+    // Zoom, Annotation and Custom are new in 2.1.0 on every plugins class that has them, 2.0.0 types included.
+    [Theory]
+    [InlineData(typeof(ChartPlugins))]
+    [InlineData(typeof(BarChartPlugins))]
+    [InlineData(typeof(BubbleChartPlugins))]
+    [InlineData(typeof(DoughnutChartPlugins))]
+    [InlineData(typeof(LineChartPlugins))]
+    [InlineData(typeof(PieChartPlugins))]
+    [InlineData(typeof(PolarAreaChartPlugins))]
+    [InlineData(typeof(RadarChartPlugins))]
+    [InlineData(typeof(ScatterChartPlugins))]
+    public void PluginMembers_AreAddedIn210(Type pluginsType)
+    {
+        var wrong = PublicProperties(pluginsType)
+            .Where(IsPluginMemberAddedIn210)
+            .Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.1.0")
+            .Select(p => p.Name);
 
         Assert.Empty(wrong);
     }
@@ -107,6 +131,9 @@ public class ModelMetadataTests
     #region Private Methods
 
     private static Type Find(string typeName) => touchedTypes.Single(t => t.Name == typeName);
+
+    private static bool IsPluginMemberAddedIn210(PropertyInfo property) =>
+        typeof(ChartPlugins).IsAssignableFrom(property.DeclaringType) && property.Name is "Annotation" or "Custom" or "Zoom";
 
     private static IEnumerable<PropertyInfo> PublicProperties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
