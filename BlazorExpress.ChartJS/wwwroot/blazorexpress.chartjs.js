@@ -249,6 +249,36 @@ if (!window.blazorexpress.chartjs) {
         },
     });
 
+    // The axis min and max the app sent, read before Chart.js or chartjs-plugin-zoom writes into the options.
+    const getAppScaleLimits = (options) => {
+        const limits = {};
+        Object.entries(options?.scales ?? {}).forEach(([id, scale]) => {
+            if (isObject(scale))
+                limits[id] = { min: scale.min ?? null, max: scale.max ?? null };
+        });
+
+        return limits;
+    };
+
+    const isSameScaleLimit = (a, b) => (a?.min ?? null) === (b?.min ?? null) && (a?.max ?? null) === (b?.max ?? null);
+
+    // Rule "zoom and pan across updates": the zoomed or panned range of each axis is written into the new options, unless the app
+    // changed that axis's min or max. chartjs-plugin-zoom then still sees the axis as zoomed, so resetZoom returns to the app's range.
+    const keepZoomOnUpdate = (chart, options, previousLimits, nextLimits) => {
+        if (!chart.isZoomedOrPanned?.())
+            return;
+
+        Object.entries(chart.getZoomedScaleBounds?.() ?? {}).forEach(([id, range]) => {
+            if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max) || !isSameScaleLimit(previousLimits?.[id], nextLimits[id]))
+                return;
+
+            options.scales ??= {};
+            options.scales[id] ??= {};
+            options.scales[id].min = range.min;
+            options.scales[id].max = range.max;
+        });
+    };
+
     const getDataCount = (chart, datasetIndex) =>
         chart.data.labels?.length || chart.data.datasets?.[datasetIndex]?.data?.length || 0;
 
@@ -312,6 +342,7 @@ if (!window.blazorexpress.chartjs) {
         let state = chartStates.get(chart);
         if (!state) {
             state = {
+                appScaleLimits: {},
                 dataOverrides: new Map(),
                 datasetOverrides: new Map(),
                 dotNetObjectReference: null,
@@ -1193,6 +1224,7 @@ if (!window.blazorexpress.chartjs) {
         create: (elementId, type, data, options, plugins, hooks = {}) => {
             let chartEl = document.getElementById(elementId);
             let _plugins = [];
+            const appScaleLimits = getAppScaleLimits(options);
 
             resolveChartFunctions(data, options);
 
@@ -1228,6 +1260,8 @@ if (!window.blazorexpress.chartjs) {
                 chartEl,
                 config
             );
+
+            getState(chart).appScaleLimits = appScaleLimits;
 
             if (typeof Chart.animator?.listen === 'function')
                 Chart.animator.listen(chart, 'complete', () => completePendingResize(chart));
@@ -1372,6 +1406,9 @@ if (!window.blazorexpress.chartjs) {
         update: (elementId, type, data, options, mode) => {
             let chart = core.get(elementId);
             if (chart) {
+                const state = getState(chart);
+                const appScaleLimits = getAppScaleLimits(options);
+
                 // Before dataset matching, so matched datasets take the resolved functions from the new payload.
                 resolveChartFunctions(data, options);
 
@@ -1393,8 +1430,11 @@ if (!window.blazorexpress.chartjs) {
                 if (data && !isDirectUpdateMode(mode))
                     data.datasets = matchDatasets(chart, data.datasets ?? []);
 
+                keepZoomOnUpdate(chart, options, state.appScaleLimits, appScaleLimits);
+                state.appScaleLimits = appScaleLimits;
+
                 chart.data = data;
-                getState(chart).lastHoverKey = '';
+                state.lastHoverKey = '';
                 chart.options = options;
 
                 reapplyVisibilityBeforeUpdate(chart, previousDataCount);
