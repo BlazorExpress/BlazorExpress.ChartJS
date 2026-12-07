@@ -28,7 +28,7 @@ Then draw your first chart:
 
     ```html
     <!-- Add a reference to Chart.js. -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.6.1/chart.umd.js" integrity="sha512-Vj/VnWZpOof68AJOIBxA90+7KQccA7eISngKbl18q5MQO3KnvO1a0z76Q+7hj8+iDIwETpKUBPN+cLy7PxvTEQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.6.3/chart.umd.js" integrity="sha512-jtLbd68H1LzhQ+/01xi1Eg2HTIPrjMiwU4sLCkW/OMRgItaDQEdRV1kZVpIbJox40oE0/2TgiQ0MSPwktZ1HQA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <!-- Add a reference to chartjs-plugin-datalabels.min.js if your application uses chart components with the data labels feature. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js" integrity="sha512-JPcRR8yFa8mmCsfrw4TNte1ZvF1e3+1SdGMslZvmrzDYxS69J7J49vkFL8u6u8PlPJK+H3voElBtUCzaXj+6ig==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <!-- Add a reference to blazorexpress.chartjs.js. -->
@@ -87,7 +87,7 @@ The [getting started guide](https://chartjs.blazorexpress.com/docs/getting-start
 
 | BlazorExpress.ChartJS | .NET | Chart.js | chartjs-plugin-datalabels |
 |:--|:--|:--|:--|
-| 2.0.0+ | 8, 9, 10, 11 | 4.6.1 | 2.2.0 |
+| 2.0.0+ | 8, 9, 10, 11 | 4.6.3 | 2.2.0 |
 | 1.2.2+ | 8, 9, 10 | 4.4.1 | 2.2.0 |
 | 1.1.0+ | 8 | 4.4.1 | 2.2.0 |
 | 1.0.0 | 8 | 4.0.1 | 2.2.0 |

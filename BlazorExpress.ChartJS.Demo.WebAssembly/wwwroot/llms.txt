@@ -7,7 +7,7 @@ This documentation site (https://chartjs.blazorexpress.com) is a Blazor WebAssem
 Key facts:
 
 - Install: `dotnet add package BlazorExpress.ChartJS --version 2.0.0`, then `@using BlazorExpress.ChartJS` in `_Imports.razor`.
-- Scripts, at the end of `<body>` and in this order: Chart.js 4.6.1 (`https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.6.1/chart.umd.js`), chartjs-plugin-datalabels 2.2.0 only if you use data labels, then `_content/BlazorExpress.ChartJS/blazorexpress.chartjs.js`. They go in `wwwroot/index.html` (WebAssembly, MAUI) or `Components/App.razor` (Blazor Web App).
+- Scripts, at the end of `<body>` and in this order: Chart.js 4.6.3 (`https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.6.3/chart.umd.js`), chartjs-plugin-datalabels 2.2.0 only if you use data labels, then `_content/BlazorExpress.ChartJS/blazorexpress.chartjs.js`. They go in `wwwroot/index.html` (WebAssembly, MAUI) or `Components/App.razor` (Blazor Web App).
 - A chart is drawn by `InitializeAsync(chartData, options)` in `OnAfterRenderAsync`, because Chart.js needs the rendered canvas. In a Blazor Web App the page needs an interactive render mode. Change data with `UpdateAsync`, `AddDataAsync` and `AddDatasetAsync`.
 - Time axes (`time`, `timeseries`) need no date-adapter script: the library registers its own. Use `ChartData.TimeLabels`, `TimeData` and `ChartTimeValue` (`DateOnly`, `DateTime`, `DateTimeOffset`). Do not add `chartjs-adapter-date-fns` or luxon.
 - Options that Chart.js takes as a JavaScript function: register the function in your own script loaded after `blazorexpress.chartjs.js` with `blazorexpress.chartjs.registerFunction('name', fn)`, then reference it from C# with `new ChartFunction("name")`. Names are looked up only in that registry, never evaluated as code.
