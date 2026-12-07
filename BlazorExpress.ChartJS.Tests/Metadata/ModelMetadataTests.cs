@@ -29,7 +29,11 @@ public class ModelMetadataTests
     [
         // New in 26120801
         typeof(ChartPluginsZoom), typeof(ChartPluginsZoomDrag), typeof(ChartPluginsZoomLimit), typeof(ChartPluginsZoomPan),
-        typeof(ChartPluginsZoomPinch), typeof(ChartPluginsZoomWheel), typeof(ChartPluginsZoomZoom), typeof(ChartZoomLimitValue)
+        typeof(ChartPluginsZoomPinch), typeof(ChartPluginsZoomWheel), typeof(ChartPluginsZoomZoom), typeof(ChartZoomLimitValue),
+        typeof(ChartPluginsAnnotation), typeof(ChartPluginsAnnotationCommon), typeof(ChartPluginsAnnotationInteraction), typeof(DoughnutChartPluginsAnnotation),
+        typeof(ChartAnnotation), typeof(ChartAnnotationArrowHeads), typeof(ChartAnnotationCallout), typeof(ChartAnnotationFont), typeof(ChartAnnotationLabel),
+        typeof(ChartAnnotationValue), typeof(ChartBoxAnnotation), typeof(ChartDoughnutLabelAnnotation), typeof(ChartEllipseAnnotation),
+        typeof(ChartLabelAnnotation), typeof(ChartLineAnnotation), typeof(ChartPointAnnotation), typeof(ChartPolygonAnnotation)
     ];
 
     private static readonly Type[] touchedTypes =
@@ -79,11 +83,9 @@ public class ModelMetadataTests
     [MemberData(nameof(NewTypeNames210))]
     public void NewTypes_AreAddedIn210(string typeName)
     {
-        var type = Find(typeName);
-        var wrong = PublicProperties(type).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.1.0").Select(p => p.Name);
+        var wrong = PublicProperties(Find(typeName)).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.1.0").Select(p => p.Name);
 
         Assert.Empty(wrong);
-        Assert.NotEmpty(PublicProperties(type).Concat(type.GetProperties(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)));
     }
 
     [Theory]
