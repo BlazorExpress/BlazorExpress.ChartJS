@@ -4,6 +4,10 @@ All notable changes to BlazorExpress.ChartJS are listed here, newest first.
 
 ## Unreleased
 
+### Changed
+
+- **Chart.js 4.6.3 is the documented version.** The getting-started script tags, the README and the demo site now load Chart.js 4.6.3 instead of 4.6.1, with its SRI hash. 4.6.3 fixes a prototype pollution issue in `Chart.defaults` ([chartjs/Chart.js#12268](https://github.com/chartjs/Chart.js/pull/12268)) and a click handler that ran twice when `Events` lists both `click` and `mouseup` ([#12526](https://github.com/chartjs/Chart.js/pull/12526)). Update the Chart.js script tag in your app to get these fixes; the library needs no code change. Some ticks can look slightly different: 4.6.2 and 4.6.3 no longer add `Grace` padding to an explicit `Min` or `Max`, apply the number format to zero ticks, and fix log and `StepSize` tick spacing ([4.6.2](https://github.com/chartjs/Chart.js/releases/tag/v4.6.2) and [4.6.3](https://github.com/chartjs/Chart.js/releases/tag/v4.6.3) release notes).
+
 ### Fixed
 
 - **`ToRgbaString` colours work in every culture.** The alpha value now always uses a decimal point, for example `RGBA(255, 99, 132, 0.5)`. Before, a culture with a decimal comma, such as Italian or German, wrote `RGBA(255, 99, 132, 0,5)`, which Chart.js cannot read, so the chart drew those areas black. This showed up on phones and browsers set to such a language ([Blazor Bootstrap #924](https://github.com/vikramlearning/blazorbootstrap/issues/924)).
