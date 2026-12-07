@@ -6,7 +6,7 @@
     <button type="button" class="button is-small" @onclick="LatestWeekAsync">Latest week</button>
 </div>
 
-<p class="mb-0" aria-live="polite">Showing @windowStart.ToString("dd MMM") to @windowStart.AddDays(6).ToString("dd MMM")</p>
+<p class="mb-0" aria-live="polite">Showing @windowStart.ToString("dd MMM") to @windowEnd.ToString("dd MMM")</p>
 
 @code {
     private static readonly DateOnly FirstDay = new(2026, 4, 2);
@@ -17,6 +17,7 @@
     private LineChartOptions options = default!;
     private ChartData chartData = default!;
     private DateOnly windowStart = LatestWeekStart;
+    private DateOnly windowEnd = LastDay;
 
     protected override void OnInitialized()
     {
@@ -73,10 +74,14 @@
         await lineChart.ZoomScaleAsync("x", start, start.AddDays(6));
     }
 
-    // Raised after a drag and after ZoomScaleAsync: the first day shown is the window's start.
+    // Raised after a drag and after ZoomScaleAsync. A drag can stop part-way through a day, so the text names the first and last
+    // whole days on the axis, the days its ticks show.
     private void OnRangeChanged(ChartZoomEventArgs args)
     {
-        if (args.Scales.TryGetValue("x", out var x) && x.MinTime is DateTime min)
-            windowStart = DateOnly.FromDateTime(min.AddHours(12));
+        if (!args.Scales.TryGetValue("x", out var x) || x.MinTime is not DateTime min || x.MaxTime is not DateTime max)
+            return;
+
+        windowStart = DateOnly.FromDateTime(min.TimeOfDay == TimeSpan.Zero ? min : min.Date.AddDays(1));
+        windowEnd = DateOnly.FromDateTime(max);
     }
 }
