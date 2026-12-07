@@ -25,6 +25,13 @@ public class ModelMetadataTests
         typeof(ChartLineSegment), typeof(ChartNumberFormat), typeof(ChartPluginsTooltipCallbacks)
     ];
 
+    private static readonly Type[] newTypes210 =
+    [
+        // New in 26120801
+        typeof(ChartPluginsZoom), typeof(ChartPluginsZoomDrag), typeof(ChartPluginsZoomLimit), typeof(ChartPluginsZoomPan),
+        typeof(ChartPluginsZoomPinch), typeof(ChartPluginsZoomWheel), typeof(ChartPluginsZoomZoom), typeof(ChartZoomLimitValue)
+    ];
+
     private static readonly Type[] touchedTypes =
     [
         // Models/ChartOptions
@@ -48,7 +55,8 @@ public class ModelMetadataTests
         typeof(ChartData), typeof(BubbleChartDataset), typeof(BubbleChartDatasetData), typeof(LineChartDatasetData), typeof(ScatterChartDatasetData),
         // Touched by 26110205
         typeof(ChartDatasetDataLabels),
-        .. newTypes
+        .. newTypes,
+        .. newTypes210
     ];
 
     #endregion
@@ -61,9 +69,21 @@ public class ModelMetadataTests
     [MemberData(nameof(NewTypeNames))]
     public void NewTypes_AreAddedIn130(string typeName)
     {
-        var wrong = PublicProperties(Find(typeName)).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.0.0").Select(p => p.Name);
+        // Members added to these types in a later release (such as BubbleChartPlugins.Zoom in 2.1.0) carry that release instead.
+        var wrong = PublicProperties(Find(typeName)).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version is not ("2.0.0" or "2.1.0")).Select(p => p.Name);
 
         Assert.Empty(wrong);
+    }
+
+    [Theory]
+    [MemberData(nameof(NewTypeNames210))]
+    public void NewTypes_AreAddedIn210(string typeName)
+    {
+        var type = Find(typeName);
+        var wrong = PublicProperties(type).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.1.0").Select(p => p.Name);
+
+        Assert.Empty(wrong);
+        Assert.NotEmpty(PublicProperties(type).Concat(type.GetProperties(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)));
     }
 
     [Theory]
@@ -95,6 +115,8 @@ public class ModelMetadataTests
     #region Properties, Indexers
 
     public static TheoryData<string> NewTypeNames => new(newTypes.Select(t => t.Name));
+
+    public static TheoryData<string> NewTypeNames210 => new(newTypes210.Select(t => t.Name));
 
     public static TheoryData<string> TouchedTypeNames => new(touchedTypes.Select(t => t.Name).Distinct());
 

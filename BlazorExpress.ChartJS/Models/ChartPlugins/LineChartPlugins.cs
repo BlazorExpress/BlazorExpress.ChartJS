@@ -31,6 +31,19 @@ public class LineChartPlugins : ChartPlugins
     [ParameterTypeName("ChartPluginsTooltipLine?")]
     public ChartPluginsTooltipLine? TooltipLine { get; set; }
 
+    /// <summary>
+    /// Gets or sets the options of the chartjs-plugin-zoom plugin, sent as <c>options.plugins.zoom</c>. Add the plugin's script after Chart.js.
+    /// <para>
+    /// Default value is <see langword="null" /> (nothing is sent; zoom and pan are off).
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the options of the chartjs-plugin-zoom plugin, sent as options.plugins.zoom. Add the plugin's script after Chart.js.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [ParameterTypeName("ChartPluginsZoom?")]
+    public ChartPluginsZoom? Zoom { get; set; }
+
     #endregion
 }
 

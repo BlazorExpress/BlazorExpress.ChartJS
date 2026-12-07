@@ -977,6 +977,28 @@ if (!window.blazorexpress.chartjs) {
         });
     };
 
+    // chartjs-plugin-zoom reads limit values as numbers (only "original" is parsed), so a date limit sent by C#
+    // (ChartZoomLimitValue) becomes milliseconds here, by the same wall-clock and instant rule as the axes.
+    const applyZoomLimitDates = (options) => {
+        const limits = options?.plugins?.zoom?.limits;
+        if (!isObject(limits))
+            return;
+
+        Object.values(limits).filter(isObject).forEach(limit => {
+            ['min', 'max'].forEach(key => {
+                const value = limit[key];
+                if (typeof value !== 'string' || value === 'original')
+                    return;
+
+                const time = parseDateValue(value);
+                if (time === null)
+                    console.error(`BlazorExpress.ChartJS: the zoom limit "${value}" is not a date; use a number, a date or "original".`);
+                else
+                    limit[key] = time;
+            });
+        });
+    };
+
     // Shared implementation for every chart type. A per-type module passes hooks for the behavior that differs.
     const core = {
         addClickHandler: (chart, dotNetObjectReference) => {
@@ -1110,6 +1132,7 @@ if (!window.blazorexpress.chartjs) {
             warnIfTypedPluginIsMissing(options, _plugins);
             applyEventHandlers(options);
             applyTimeScaleOptions(options);
+            applyZoomLimitDates(options);
             registerDateAdapter();
 
             // https://www.chartjs.org/docs/latest/configuration/#configuration-object-structure
@@ -1272,6 +1295,7 @@ if (!window.blazorexpress.chartjs) {
                 warnIfTypedPluginIsMissing(options, chart.config.plugins);
                 applyEventHandlers(options);
                 applyTimeScaleOptions(options);
+                applyZoomLimitDates(options);
 
                 const previousDataCount = getDataItemCount(chart);
 
