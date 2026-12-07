@@ -1081,6 +1081,143 @@ blazorexpress.chartjs.registerFunction('demo.greyOverGaps', ctx => touchesGap(ct
     </Block>
     <Demo Type="typeof(LineChart_Demo_62_Time_Add_Readings_And_Days)" Tabs="true" />
 </SampleSection>
+
+<SampleSection Slug="release-date-line">
+    <Block>
+        A product team tracks daily sign-ups and wants the release day on the chart, so the jump after it is plain to see. A line annotation draws a vertical line at one x value with a label; on a time axis the value is a date.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a> for the tag and its order.</li>
+                <li>Set <code>Options.Plugins.Annotation = new ChartPluginsAnnotation { Annotations = new() { ["release"] = new ChartLineAnnotation { ScaleID = "x", Value = new DateOnly(2026, 3, 16) } } }</code>. The key, <code>"release"</code>, names the annotation.</li>
+                <li>Set <code>Label = new ChartAnnotationLabel { Display = true, Content = ["v2.1 released"], Position = "start" }</code> to write the label at the top of the line, and <code>BorderDash</code> to dash it.</li>
+                <li>For a "today" line, set <code>Value = DateOnly.FromDateTime(DateTime.Today)</code> and update the chart each day.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(LineChart_Demo_63_Release_Date_Line)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="zoom-and-reset-buttons">
+    <Block>
+        A site owner looks at 90 days of visits and zooms in on a few days to see a dip. Ctrl + wheel and pinch zoom along the date axis, dragging pans, and the buttons zoom and reset from the keyboard. The text below the chart follows each change through <code>OnZoomComplete</code> and <code>OnPanComplete</code>.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-zoom script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Set <code>Options.Plugins.Zoom</code>: <code>Zoom.Wheel = new ChartPluginsZoomWheel { Enabled = true, ModifierKey = ChartModifierKey.Ctrl }</code>, <code>Zoom.Pinch</code> and <code>Pan</code> enabled, all with <code>Mode = ChartZoomMode.X</code>. The Ctrl key leaves the mouse wheel free to scroll the page.</li>
+                <li>Set <code>Limits = new() { ["x"] = new ChartPluginsZoomLimit { Min = ChartZoomLimitValue.Original, Max = ChartZoomLimitValue.Original, MinRange = TimeSpan.FromDays(7).TotalMilliseconds } }</code> to keep the view inside the data and at least 7 days wide.</li>
+                <li>Call <code>ZoomAsync(1.5)</code>, <code>ZoomAsync(1 / 1.5)</code> and <code>ResetZoomAsync()</code> from buttons, so the zoom also works from the keyboard.</li>
+                <li>Handle <code>OnZoomComplete</code> and <code>OnPanComplete</code>: <code>args.Scales["x"].MinTime</code> and <code>MaxTime</code> are the dates shown, and <code>args.ZoomLevel</code> the zoom.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(LineChart_Demo_64_Zoom_And_Reset_Buttons)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="normal-range-band">
+    <Block>
+        A patient app shows a day of blood glucose readings against the 70–140 mg/dL target range. A box annotation with only <code>YMin</code> and <code>YMax</code> spans the whole width of the chart. Readings outside the range are triangles as well as a different colour, so they stand out without relying on colour.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Add <code>["targetRange"] = new ChartBoxAnnotation { YMin = 70, YMax = 140, BackgroundColor = "rgba(0, 158, 115, 0.15)" }</code> to <code>Options.Plugins.Annotation.Annotations</code>. With no <code>XMin</code> and <code>XMax</code>, the box runs from edge to edge.</li>
+                <li>Set <code>DrawTime = ChartDrawTime.BeforeDatasetsDraw</code> to draw the band behind the line.</li>
+                <li>Give the band a <code>Label</code> with its own <code>BackgroundColor</code>, so the text stays readable in light and dark themes.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(LineChart_Demo_65_Normal_Range_Band)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="pan-through-history">
+    <Block>
+        A shop's orders chart opens on the latest week and lets the owner go back through 90 days. The axis's own <code>MinTime</code> and <code>MaxTime</code> set the first view; the zoom plugin's limits let panning reach every day of the data and no further.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-zoom script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Set <code>Scales.X.MinTime</code> and <code>MaxTime</code> to the latest 7 days.</li>
+                <li>Set <code>Options.Plugins.Zoom = new ChartPluginsZoom { Pan = new ChartPluginsZoomPan { Enabled = true, Mode = ChartZoomMode.X }, Limits = new() { ["x"] = new ChartPluginsZoomLimit { Min = firstDay, Max = lastDay } } }</code>. Limits take dates on a time axis.</li>
+                <li>For the buttons, call <code>ZoomScaleAsync("x", start, start.AddDays(6))</code> with the week to show, and read the week shown from <code>OnPanComplete</code> and <code>OnZoomComplete</code>.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(LineChart_Demo_66_Pan_Through_History)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="zoom-charts-together">
+    <Block>
+        A monitoring dashboard shows CPU and memory of one server. Zooming or panning either chart shows the same period on the other, so a spike can be compared at a glance.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-zoom script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Give both charts the same time axis and zoom options.</li>
+                <li>Handle each chart's <code>OnZoomComplete</code> and <code>OnPanComplete</code>, and call <code>ZoomScaleAsync("x", min, max)</code> on the other chart with <code>args.Scales["x"].MinTime</code> and <code>MaxTime</code>.</li>
+                <li><code>ZoomScaleAsync</code> raises the other chart's <code>OnZoomComplete</code> too. Keep the last range sent and skip an event that reports it, so the charts don't send it back and forth.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(LineChart_Demo_67_Zoom_Charts_Together)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="clickable-event-markers">
+    <Block>
+        An on-call engineer sees the error rate jump and wants to know what was deployed then. Each deploy is a line annotation keyed by its id. Clicking a marker raises <code>OnAnnotationClick</code> with that key as <code>Name</code>; the buttons show the same details from the keyboard.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Add one <code>ChartLineAnnotation { ScaleID = "x", Value = "09:00" }</code> per deploy to <code>Annotations</code>, keyed by the deploy's id. Set <code>HitTolerance = 8</code> so a thin line is easy to click.</li>
+                <li>Handle <code>OnAnnotationClick</code>, <code>OnAnnotationEnter</code> and <code>OnAnnotationLeave</code> on the chart. <code>args.Name</code> is the key of the annotation.</li>
+                <li>Offer the same action outside the chart, here a button per deploy, for keyboard and screen reader users.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(LineChart_Demo_68_Clickable_Deploy_Markers)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="alert-threshold">
+    <Block>
+        An operator sets the response-time alert with a slider, and the line and alert zone move with it. Each change builds the annotations again and sends them with <code>UpdateAsync</code>; the chart redraws without being created again.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Add a <code>ChartLineAnnotation { ScaleID = "y", Value = threshold }</code> and a <code>ChartBoxAnnotation { YMin = threshold }</code> for the zone above it.</li>
+                <li>When the threshold changes, set <code>Options.Plugins.Annotation.Annotations</code> again and call <code>UpdateAsync(chartData, options)</code>. Added, changed and removed annotations all follow.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(LineChart_Demo_69_Alert_Threshold)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="drag-to-edit-forecast">
+    <Block>
+        A sales manager drags the forecast points to adjust the second half of the year, and the total updates as each drag ends. chartjs-plugin-dragdata is not one of the plugins the library types: the app registers it by name in its own script, lists the name in <code>InitializeAsync</code>, and sends its options through <code>Plugins.Custom</code>.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-dragdata script tag after Chart.js, then, in your own script file, the code below. It takes the plugin back out of Chart.js's global list, because it registers itself for every chart when it loads, and registers it by name as <code>"dragData"</code>.</li>
+                <li>Pass <code>["dragData"]</code> as the plugins argument of <code>InitializeAsync</code>. Only this chart uses the plugin.</li>
+                <li>Set <code>Options.Plugins.Custom = new Dictionary&lt;string, object&gt; { ["dragData"] = new { Round = 0, OnDragStart = new ChartFunction("demo.forecastCanDrag"), OnDragEnd = new ChartFunction(name) } }</code>. The function references are registered functions, like any other <code>ChartFunction</code>.</li>
+                <li>The drag-end function calls the component's <code>[JSInvokable]</code> method through a <code>DotNetObjectReference</code>, so the C# data keeps the new value. The month list and buttons change the same values from the keyboard.</li>
+            </ol>
+        </div>
+    </Block>
+    <CodeChunk Class="mb-3" LanguageCode="LanguageCode.JavaScript" FilePath="~\Pages\Demos\LineChart\LineChart_Demo_70_Drag_To_Edit_Forecast_Snippet.js" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
+    <Demo Type="typeof(LineChart_Demo_70_Drag_To_Edit_Forecast)" Tabs="true" />
+</SampleSection>
 </CascadingValue>
 
 <SamplePageFooter ChartKey="@SampleChartKeys.LineChart" Sample="@Sample" />

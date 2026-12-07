@@ -87,6 +87,7 @@ public static class DemoRouteConstants
 
     // Accessible charts: text alternatives, long descriptions and contrast (story 26111901, rules.md A11Y-002).
     public const string Docs_Accessibility = Docs_Prefix + "/accessibility";
+    public const string Docs_Plugins = Docs_Prefix + "/plugins";
 
     // Charts
     public const string Docs_BarChart = Docs_Prefix + "/bar-chart";

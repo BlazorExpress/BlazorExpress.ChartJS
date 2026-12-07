@@ -52,7 +52,11 @@ public enum SampleCategory
 
     /// <summary>Real-world tasks developers asked about: real data, dashboards, colour and theme, sizing and performance (work item 26112001).</summary>
     [Description("Scenarios")]
-    Scenarios
+    Scenarios,
+
+    /// <summary>Zoom and pan, annotations and other Chart.js plugins (work item 26120801).</summary>
+    [Description("Plugins")]
+    Plugins
 }
 
 public static class SampleCategoryExtensions

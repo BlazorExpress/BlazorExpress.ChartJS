@@ -436,7 +436,19 @@ function runTimeAxisSelfCheck() {
         const total = context.dataset.data.reduce((sum, item) => sum + (item ?? 0), 0);
         return total > 0 ? `${Math.round(value / total * 100)}%` : '';
     });
+
+    // chartjs-plugin-dragdata onDragStart: (event, datasetIndex, index, value) => false cancels the drag. In the line chart
+    // sample "Drag to edit a forecast", only the forecast (dataset 1) from July (index 6) on can be dragged.
+    register('demo.forecastCanDrag', (event, datasetIndex, index) => datasetIndex === 1 && index >= 6);
 })();
+
+// Drag-end bridge for the line chart sample "Drag to edit a forecast" (work item 26120801). connect() registers a drag-end
+// function under the component's own name that sends the dragged point's new value to its OnPointDragged method.
+window.demoForecastEditor = {
+    connect: (functionName, dotNetRef) =>
+        window.blazorexpress.chartjs.registerFunction(functionName, (event, datasetIndex, index, value) =>
+            dotNetRef.invokeMethodAsync('OnPointDragged', datasetIndex, index, value)),
+};
 
 // One self-check case: passes when the expected and the actual value read the same.
 const selfCheckResult = (name, expected, actual) =>

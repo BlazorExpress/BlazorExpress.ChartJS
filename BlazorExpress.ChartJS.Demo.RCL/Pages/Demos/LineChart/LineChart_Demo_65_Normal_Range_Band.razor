@@ -1,0 +1,68 @@
+<LineChart role="img" aria-label="Line chart: blood glucose readings from 06:00 to 22:00 in mg/dL, with a shaded target range from 70 to 140; readings outside it are drawn as triangles" @ref="lineChart" Width="600" />
+
+@code {
+    private const double TargetLow = 70;
+    private const double TargetHigh = 140;
+
+    private LineChart lineChart = default!;
+    private LineChartOptions options = default!;
+    private ChartData chartData = default!;
+
+    protected override void OnInitialized()
+    {
+        string[] times = ["06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00"];
+        double[] readings = [96, 92, 158, 171, 134, 112, 104, 149, 128, 101, 88, 66, 94, 152, 137, 118, 102];
+
+        // Readings outside the target range get a triangle and a different colour, so they stand out without colour alone.
+        var outside = readings.Select(value => value < TargetLow || value > TargetHigh).ToList();
+
+        chartData = new ChartData
+        {
+            Labels = times.ToList(),
+            Datasets =
+            [
+                new LineChartDataset
+                {
+                    Label = "Blood glucose (mg/dL)",
+                    Data = readings.Select(value => (double?)value).ToList(),
+                    BorderColor = "#0072b2",
+                    BackgroundColor = "#0072b2",
+                    PointRadius = outside.Select(isOutside => isOutside ? 6.0 : 3.0).ToList(),
+                    PointStyle = outside.Select(isOutside => isOutside ? "triangle" : "circle").ToList(),
+                    PointBackgroundColor = outside.Select(isOutside => isOutside ? "#d55e00" : "#0072b2").ToList(),
+                    PointBorderColor = outside.Select(isOutside => isOutside ? "#d55e00" : "#0072b2").ToList(),
+                },
+            ],
+        };
+
+        options = new LineChartOptions { Responsive = true };
+        options.Scales.Y = new ChartAxes { Min = 40, Max = 220, BeginAtZero = false, Title = new ChartAxesTitle { Display = true, Text = "mg/dL", Color = null } };
+
+        // A box across the whole x-axis from 70 to 140 on the y-axis, drawn behind the line.
+        // Needs the chartjs-plugin-annotation script tag after Chart.js.
+        options.Plugins.Annotation = new ChartPluginsAnnotation
+        {
+            Annotations = new()
+            {
+                ["targetRange"] = new ChartBoxAnnotation
+                {
+                    YMin = TargetLow,
+                    YMax = TargetHigh,
+                    BackgroundColor = "rgba(0, 158, 115, 0.15)",
+                    BorderColor = "#009e73",
+                    BorderWidth = 1,
+                    DrawTime = ChartDrawTime.BeforeDatasetsDraw,
+                    Label = new ChartAnnotationLabel { Display = true, Content = ["Target range 70–140 mg/dL"], Position = "start", Color = "#ffffff", BackgroundColor = "#006b4f", BorderRadius = 4, Padding = 4, Font = new ChartAnnotationFont { Size = 12 } },
+                },
+            },
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await lineChart.InitializeAsync(chartData, options);
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+}

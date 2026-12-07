@@ -1,0 +1,73 @@
+<LineChart role="img" aria-label="@($"Line chart: API response time in milliseconds over the last 30 minutes, with an alert threshold line at {threshold} ms and the alert zone above it shaded")" @ref="lineChart" Width="600" />
+
+<div class="mt-3">
+    <label class="label is-small" for="@inputId">Alert threshold: @threshold ms</label>
+    <input id="@inputId" type="range" min="150" max="450" step="10" value="@threshold" @oninput="OnThresholdInputAsync" style="width: 100%; max-width: 360px;" />
+    <p class="mb-0" aria-live="polite">@ReadingsAbove of 30 readings are above the threshold.</p>
+</div>
+
+@code {
+    private readonly string inputId = $"alert-threshold-{Guid.NewGuid():N}";
+    private readonly double[] responseTimes =
+        [182, 176, 195, 210, 188, 205, 232, 260, 298, 341, 362, 318, 276, 244, 229, 215, 198, 204, 221, 256, 289, 331, 377, 402, 365, 312, 268, 233, 214, 199];
+
+    private LineChart lineChart = default!;
+    private LineChartOptions options = default!;
+    private ChartData chartData = default!;
+    private int threshold = 300;
+
+    private int ReadingsAbove => responseTimes.Count(value => value > threshold);
+
+    protected override void OnInitialized()
+    {
+        chartData = new ChartData
+        {
+            Labels = Enumerable.Range(1, 30).Select(minute => $"10:{minute:00}").ToList(),
+            Datasets = [new LineChartDataset { Label = "Response time (ms)", Data = responseTimes.Select(value => (double?)value).ToList(), BorderColor = "#0072b2", BackgroundColor = "#0072b2", PointRadius = [2] }],
+        };
+
+        options = new LineChartOptions { Responsive = true };
+        options.Scales.Y = new ChartAxes { Min = 100, Max = 500, BeginAtZero = false, Title = new ChartAxesTitle { Display = true, Text = "ms", Color = null } };
+        options.Plugins.Annotation = new ChartPluginsAnnotation { Annotations = CreateAnnotations() };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await lineChart.InitializeAsync(chartData, options);
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    // A dashed line at the threshold and a shaded zone above it. Needs the chartjs-plugin-annotation script tag after Chart.js.
+    private Dictionary<string, ChartAnnotation> CreateAnnotations() => new()
+    {
+        ["alertZone"] = new ChartBoxAnnotation
+        {
+            YMin = threshold,
+            BackgroundColor = "rgba(213, 94, 0, 0.12)",
+            BorderWidth = 0,
+            DrawTime = ChartDrawTime.BeforeDatasetsDraw,
+        },
+        ["threshold"] = new ChartLineAnnotation
+        {
+            ScaleID = "y",
+            Value = threshold,
+            BorderColor = "#d55e00",
+            BorderWidth = 2,
+            BorderDash = [6, 4],
+            Label = new ChartAnnotationLabel { Display = true, Content = [$"Alert at {threshold} ms"], Position = "end" },
+        },
+    };
+
+    // Each change sends the new annotations with UpdateAsync; the chart redraws without being created again.
+    private async Task OnThresholdInputAsync(ChangeEventArgs e)
+    {
+        if (!int.TryParse(e.Value?.ToString(), out var value))
+            return;
+
+        threshold = value;
+        options.Plugins.Annotation!.Annotations = CreateAnnotations();
+        await lineChart.UpdateAsync(chartData, options);
+    }
+}

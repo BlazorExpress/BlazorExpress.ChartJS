@@ -1,0 +1,109 @@
+@using Microsoft.JSInterop
+@implements IDisposable
+@inject IJSRuntime JS
+
+<LineChart role="img" aria-label="Line chart: monthly sales in thousands of dollars, actual from January to June as a solid line and an editable forecast from July to December as a dashed line" @ref="lineChart" Width="600" />
+
+<div class="field is-grouped is-grouped-multiline mt-3 mb-2">
+    <div class="control">
+        <label class="label is-small" for="@monthInputId">Forecast month</label>
+        <div class="select is-small">
+            <select id="@monthInputId" @bind="editMonth">
+                @for (var i = FirstForecastIndex; i < Months.Length; i++)
+                {
+                    <option value="@i">@Months[i]</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="control buttons" style="align-self: flex-end;">
+        <button type="button" class="button is-small" @onclick="() => ChangeForecastAsync(-5)">Lower by 5k</button>
+        <button type="button" class="button is-small" @onclick="() => ChangeForecastAsync(5)">Raise by 5k</button>
+    </div>
+</div>
+
+<p class="mb-0" aria-live="polite">Forecast for July to December: <strong>$@ForecastTotal.ToString("N0")k</strong> (@Months[editMonth]: $@(forecast[editMonth]?.ToString("N0"))k)</p>
+
+@code {
+    private static readonly string[] Months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    private const int FirstForecastIndex = 6;
+
+    private readonly string dragEndFunction = $"demo.forecastDragEnd.{Guid.NewGuid():N}";
+    private readonly string monthInputId = $"forecast-month-{Guid.NewGuid():N}";
+    private readonly List<double?> actual = [92, 98, 105, 101, 112, 118, null, null, null, null, null, null];
+
+    // The forecast starts at June's actual value, so the dashed line joins the solid one.
+    private readonly List<double?> forecast = [null, null, null, null, null, 118, 121, 126, 124, 131, 140, 152];
+
+    private LineChart lineChart = default!;
+    private LineChartOptions options = default!;
+    private ChartData chartData = default!;
+    private DotNetObjectReference<LineChart_Demo_70_Drag_To_Edit_Forecast>? dotNetRef;
+    private int editMonth = FirstForecastIndex;
+
+    private double ForecastTotal => forecast.Skip(FirstForecastIndex).Sum(value => value ?? 0);
+
+    protected override void OnInitialized()
+    {
+        chartData = new ChartData
+        {
+            Labels = Months.ToList(),
+            Datasets =
+            [
+                new LineChartDataset { Label = "Actual", Data = actual, BorderColor = "#0072b2", BackgroundColor = "#0072b2", PointRadius = [3] },
+                new LineChartDataset { Label = "Forecast (drag to edit)", Data = forecast, BorderColor = "#d55e00", BackgroundColor = "#d55e00", BorderDash = [6, 4], PointRadius = [6], PointStyle = ["rectRot"] },
+            ],
+        };
+
+        options = new LineChartOptions { Responsive = true };
+        options.Scales.Y = new ChartAxes { Min = 60, Max = 200, BeginAtZero = false, Title = new ChartAxesTitle { Display = true, Text = "Sales ($k)", Color = null } };
+
+        // chartjs-plugin-dragdata options. The app registered the plugin as "dragData" (see the script above);
+        // Custom sends these under options.plugins.dragData, where the plugin reads them.
+        options.Plugins.Custom = new Dictionary<string, object>
+        {
+            ["dragData"] = new
+            {
+                Round = 0,
+                ShowTooltip = true,
+                OnDragStart = new ChartFunction("demo.forecastCanDrag"),
+                OnDragEnd = new ChartFunction(dragEndFunction),
+            },
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("demoForecastEditor.connect", dragEndFunction, dotNetRef);
+
+            // The plugin is used only by charts that list its name.
+            await lineChart.InitializeAsync(chartData, options, ["dragData"]);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    // The plugin has already moved the point on the chart; keep the C# data in step, so a later UpdateAsync keeps the edit.
+    [JSInvokable]
+    public void OnPointDragged(int datasetIndex, int index, double value)
+    {
+        if (datasetIndex != 1 || index < FirstForecastIndex || index >= forecast.Count)
+            return;
+
+        forecast[index] = value;
+        editMonth = index;
+        StateHasChanged();
+    }
+
+    // The keyboard way to edit the same values.
+    private async Task ChangeForecastAsync(double change)
+    {
+        forecast[editMonth] = Math.Clamp((forecast[editMonth] ?? 0) + change, 60, 200);
+        await lineChart.UpdateAsync(chartData, options);
+    }
+
+    public void Dispose() => dotNetRef?.Dispose();
+}
