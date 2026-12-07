@@ -381,11 +381,13 @@ else
         var timeRange = timeLineZooms.LastOrDefault()?.Scales.GetValueOrDefault("x");
         var expectedMin = firstDay.AddDays(9).ToDateTime(TimeOnly.MinValue);
         Check("ZoomScaleAsync with dates sets the time range (AC-03, AC-04)", $"{expectedMin:yyyy-MM-dd HH:mm}", $"{timeRange?.MinTime:yyyy-MM-dd HH:mm}", timeRange?.MinTime == expectedMin);
-        await timeLine.ZoomScaleAsync("x", new DateOnly(2025, 12, 1), firstDay.AddDays(14));
+        // The limits apply to gestures, ZoomAsync and PanAsync (ZoomScaleAsync sets the range it is given): zooming far out stops at them.
+        await timeLine.ZoomAsync(0.1);
         await Task.Delay(100);
         var limitedRange = timeLineZooms.LastOrDefault()?.Scales.GetValueOrDefault("x");
         var expectedLimit = firstDay.ToDateTime(TimeOnly.MinValue);
-        Check("A date zoom limit keeps the range inside it (AC-01)", $"{expectedLimit:yyyy-MM-dd HH:mm}", $"{limitedRange?.MinTime:yyyy-MM-dd HH:mm}", limitedRange?.MinTime == expectedLimit);
+        Check("Date zoom limits stop a zoom out (AC-01)", $"{expectedLimit:yyyy-MM-dd HH:mm} to {expectedLimit.AddDays(29):yyyy-MM-dd HH:mm}",
+            $"{limitedRange?.MinTime:yyyy-MM-dd HH:mm} to {limitedRange?.MaxTime:yyyy-MM-dd HH:mm}", limitedRange?.MinTime == expectedLimit && limitedRange?.MaxTime == expectedLimit.AddDays(29));
 
         // AC-06 and chartjs-plugin-zoom #256: a drag zoom raises no OnClick, and a legend click toggles a dataset without starting a zoom.
         var barBefore = await StateAsync(dragBar.Id);

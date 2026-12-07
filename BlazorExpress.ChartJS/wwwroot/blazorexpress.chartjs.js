@@ -1551,7 +1551,9 @@ if (!window.blazorexpress.chartjs) {
             if (!chart?.zoom)
                 return;
 
-            chart.zoom(factor, 'default');
+            // The plugin's amount takes (amount - 1) of the range away, so 2 would shrink the range to a point. The C# factor
+            // multiplies the zoom level instead: 2 shows half the range, 0.5 twice the range, and f then 1 / f returns to the start.
+            chart.zoom(2 - 1 / factor, 'default');
             notifyZoomComplete(chart, 'zoom');
         },
         // The plugin parses min and max with the scale, so a category label or a date string (wall-clock or instant,

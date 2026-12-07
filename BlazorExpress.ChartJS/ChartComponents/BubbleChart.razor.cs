@@ -232,21 +232,22 @@ public partial class BubbleChart : ChartComponentBase
     }
 
     /// <summary>
-    /// Asynchronously zooms the chart by a factor (chartjs-plugin-zoom <c>zoom</c>), in the directions of the zoom mode and within the zoom limits.
-    /// A factor above 1 zooms in and below 1 zooms out; for example 1.2 zooms in by 20%.
+    /// Asynchronously multiplies the chart's zoom level by a factor (chartjs-plugin-zoom <c>zoom</c>), in the directions of the zoom mode and within the zoom limits.
+    /// A factor of 2 shows half the current range and 0.5 twice the range, so a factor followed by its inverse (1.5, then 1 / 1.5) returns to the same range.
     /// </summary>
     /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, or the zoom plugin is not registered.</remarks>
     /// <param name="factor">The zoom factor, above 0.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="factor" /> is 0 or less, or not a finite number.</exception>
     [AddedVersion("2.1.0")]
-    [Description("Asynchronously zooms the chart by a factor: above 1 zooms in, below 1 zooms out.")]
+    [Description("Asynchronously multiplies the zoom level by a factor: 2 shows half the range, 0.5 twice the range.")]
     [MethodReturnTypeName(nameof(Task))]
     public async Task ZoomAsync(double factor) => await ZoomCoreAsync(factor);
 
     /// <summary>
     /// Asynchronously zooms one scale to a range (chartjs-plugin-zoom <c>zoomScale</c>), for example the last 7 days of a time axis.
     /// Give numbers, category labels or dates, as the scale holds them; dates follow the wall-clock and instant rule of <see cref="ChartTimeValue" />.
+    /// The scale shows the range as given: like the plugin's <c>zoomScale</c>, it does not apply the zoom limits, which hold for gestures, <c>ZoomAsync</c> and <c>PanAsync</c>.
     /// </summary>
     /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, the zoom plugin is not registered, or the chart has no scale <paramref name="scaleId" />.</remarks>
     /// <param name="scaleId">The scale id, such as <c>x</c> or <c>y</c>.</param>
