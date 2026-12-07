@@ -6,7 +6,7 @@ namespace BlazorExpress.ChartJS;
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/box.html" /> for more information.
 /// </para>
 /// </summary>
-public class ChartBoxAnnotation : ChartAnnotation
+public sealed class ChartBoxAnnotation : ChartAnnotation
 {
     #region Properties, Indexers
 

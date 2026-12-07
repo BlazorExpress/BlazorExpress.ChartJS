@@ -6,7 +6,7 @@ namespace BlazorExpress.ChartJS;
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/polygon.html" /> for more information.
 /// </para>
 /// </summary>
-public class ChartPolygonAnnotation : ChartAnnotation
+public sealed class ChartPolygonAnnotation : ChartAnnotation
 {
     #region Properties, Indexers
 

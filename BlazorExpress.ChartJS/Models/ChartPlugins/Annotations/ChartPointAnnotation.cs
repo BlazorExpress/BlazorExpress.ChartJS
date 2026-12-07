@@ -6,7 +6,7 @@ namespace BlazorExpress.ChartJS;
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/point.html" /> for more information.
 /// </para>
 /// </summary>
-public class ChartPointAnnotation : ChartAnnotation
+public sealed class ChartPointAnnotation : ChartAnnotation
 {
     #region Properties, Indexers
 

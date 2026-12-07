@@ -6,7 +6,7 @@ namespace BlazorExpress.ChartJS;
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/label.html" /> for more information.
 /// </para>
 /// </summary>
-public class ChartLabelAnnotation : ChartAnnotation
+public sealed class ChartLabelAnnotation : ChartAnnotation
 {
     #region Properties, Indexers
 

@@ -7,7 +7,7 @@ namespace BlazorExpress.ChartJS;
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/doughnutLabel.html" /> for more information.
 /// </para>
 /// </summary>
-public class ChartDoughnutLabelAnnotation
+public sealed class ChartDoughnutLabelAnnotation
 {
     #region Properties, Indexers
 

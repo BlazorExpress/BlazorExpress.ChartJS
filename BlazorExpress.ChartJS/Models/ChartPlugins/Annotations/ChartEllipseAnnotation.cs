@@ -6,7 +6,7 @@ namespace BlazorExpress.ChartJS;
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/ellipse.html" /> for more information.
 /// </para>
 /// </summary>
-public class ChartEllipseAnnotation : ChartAnnotation
+public sealed class ChartEllipseAnnotation : ChartAnnotation
 {
     #region Properties, Indexers
 

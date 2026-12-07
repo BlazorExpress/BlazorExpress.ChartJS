@@ -7,7 +7,7 @@ namespace BlazorExpress.ChartJS;
 /// See <see href="https://www.chartjs.org/chartjs-plugin-annotation/latest/guide/types/line.html" /> for more information.
 /// </para>
 /// </summary>
-public class ChartLineAnnotation : ChartAnnotation
+public sealed class ChartLineAnnotation : ChartAnnotation
 {
     #region Properties, Indexers
 
