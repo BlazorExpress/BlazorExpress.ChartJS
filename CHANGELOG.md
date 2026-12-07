@@ -4,9 +4,21 @@ All notable changes to BlazorExpress.ChartJS are listed here, newest first.
 
 ## Unreleased
 
+These changes are planned for 2.1.0.
+
+### New
+
+- **Zoom and pan.** Bar, line, scatter and bubble charts take typed options for [chartjs-plugin-zoom](https://www.chartjs.org/chartjs-plugin-zoom/) 3.0.2 in `Options.Plugins.Zoom`: wheel, pinch and drag-rectangle zoom, pan, modifier keys and limits per axis (numbers, dates or `ChartZoomLimitValue.Original`). New methods `ZoomAsync`, `PanAsync`, `ZoomScaleAsync`, `ResetZoomAsync`, `GetZoomLevelAsync` and `IsZoomedOrPannedAsync`, and new events `OnZoomComplete` and `OnPanComplete`, which report each axis's range as numbers, category labels or dates. The user's zoom and pan survive `UpdateAsync` until the app resets it; an update that changes an axis's own `Min` or `Max` clears that axis's zoom. The click that ends a drag zoom or a pan no longer raises `OnClick`.
+- **Annotations.** Bar, line, scatter and bubble charts take typed options for [chartjs-plugin-annotation](https://www.chartjs.org/chartjs-plugin-annotation/) 3.1.0 in `Options.Plugins.Annotation`: line, box, label, point, ellipse and polygon annotations in a keyed map, placed by number, category label or date. Doughnut charts take the doughnut label annotation for text in the hole. New events `OnAnnotationClick`, `OnAnnotationEnter` and `OnAnnotationLeave` report the annotation's key. A chart created in a hidden container draws its annotations once it is shown.
+- **Other Chart.js plugins by name.** Register any Chart.js plugin in your own script with `blazorexpress.chartjs.registerPlugin(name, plugin)`, list the name in the `plugins` argument of `InitializeAsync`, and send its options with the new `ChartPlugins.Custom`. Names are looked up only in this registry, never on `window`.
+- **Docs and samples.** A new [Plugins](https://chartjs.blazorexpress.com/docs/plugins) page covers script tags, zoom, annotations and the registry, and 14 new samples show them on line, bar, scatter and doughnut charts, each with keyboard buttons where the chart zooms, pans or drags.
+
+The library ships no plugin code: add the zoom and annotation script tags after Chart.js only if your charts use them. When a chart sets zoom or annotation options and the plugin's script is missing, the browser console shows one warning and the chart is drawn without the plugin. Thanks to the authors of [Blazor Bootstrap #875](https://github.com/vikramlearning/blazorbootstrap/pull/875), which proposed annotation and zoom support.
+
 ### Changed
 
 - **Chart.js 4.6.3 is the documented version.** The getting-started script tags, the README and the demo site now load Chart.js 4.6.3 instead of 4.6.1, with its SRI hash. 4.6.3 fixes a prototype pollution issue in `Chart.defaults` ([chartjs/Chart.js#12268](https://github.com/chartjs/Chart.js/pull/12268)) and a click handler that ran twice when `Events` lists both `click` and `mouseup` ([#12526](https://github.com/chartjs/Chart.js/pull/12526)). Update the Chart.js script tag in your app to get these fixes; the library needs no code change. Some ticks can look slightly different: 4.6.2 and 4.6.3 no longer add `Grace` padding to an explicit `Min` or `Max`, apply the number format to zero ticks, and fix log and `StepSize` tick spacing ([4.6.2](https://github.com/chartjs/Chart.js/releases/tag/v4.6.2) and [4.6.3](https://github.com/chartjs/Chart.js/releases/tag/v4.6.3) release notes).
+- **A plugin name that is not registered logs a console error.** Names other than `"ChartDataLabels"` in the `plugins` argument of `InitializeAsync` are now looked up in the plugin registry. A name that isn't there logs one console error, and the chart is drawn without it, as before. Register the plugin with `blazorexpress.chartjs.registerPlugin`, or remove the name.
 
 ### Fixed
 
