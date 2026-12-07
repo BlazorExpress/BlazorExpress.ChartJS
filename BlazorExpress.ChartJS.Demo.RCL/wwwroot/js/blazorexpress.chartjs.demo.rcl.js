@@ -15,6 +15,18 @@ async function copyToClipboard(text, dotNetHelper) {
     setTimeout(() => notify('ResetCopyStatusJS'), isCopied ? 2000 : 3000);
 }
 
+// chartjs-plugin-dragdata registers itself with Chart.js for every chart when its script loads, and then drags the points of any
+// chart that does not set `dragData: false`. The demo site takes it back out and registers it by name, so only the drag-to-edit
+// sample, which lists "dragData" in its plugins, uses it (work item 26120801 A-06). Its options go in Plugins.Custom["dragData"].
+(() => {
+    const dragData = window.ChartJSDragDataPlugin?.default;
+    if (!dragData || !window.Chart || !window.blazorexpress?.chartjs?.registerPlugin)
+        return;
+
+    Chart.unregister(dragData);
+    window.blazorexpress.chartjs.registerPlugin('dragData', dragData);
+})();
+
 // True when the visitor's system asks for reduced motion. The home page hero chart then draws without animation (story 26111801 AC-14).
 function demoPrefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;

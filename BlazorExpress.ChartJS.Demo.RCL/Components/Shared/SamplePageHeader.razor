@@ -54,6 +54,10 @@ else
         {
             <a class="tag is-success is-light" href="@DemoRouteConstants.GetSamplesTagUrl(SampleInfo.NewIn200Tag)">New in 2.0.0</a>
         }
+        @if (sample.IsNewIn210)
+        {
+            <a class="tag is-success is-light" href="@DemoRouteConstants.GetSamplesTagUrl(SampleInfo.NewIn210Tag)">New in 2.1.0</a>
+        }
         @if (sample.UsesJsFunction)
         {
             <span class="tag is-info is-light">JS function</span>
