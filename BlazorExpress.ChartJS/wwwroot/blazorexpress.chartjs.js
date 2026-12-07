@@ -182,6 +182,39 @@ if (!window.blazorexpress.chartjs) {
         onClick.isLibraryLegendHandler = true;
 
         options.plugins.legend.onClick = onClick;
+
+        applyZoomEventHandlers(options.plugins.zoom);
+    };
+
+    // Wraps chartjs-plugin-zoom's onZoomComplete and onPanComplete so the .NET events (OnZoomComplete, OnPanComplete) are raised.
+    // A registered consumer function (C# ChartFunction) still runs first (rule "consumer JS function references").
+    const applyZoomEventHandlers = (zoomOptions) => {
+        if (!isObject(zoomOptions))
+            return;
+
+        zoomOptions.zoom ??= {};
+        zoomOptions.pan ??= {};
+        wrapZoomCallback(zoomOptions.zoom, 'onZoomComplete', 'HandleZoomCompleteAsync', 'hasZoomComplete');
+        wrapZoomCallback(zoomOptions.pan, 'onPanComplete', 'HandlePanCompleteAsync', 'hasPanComplete');
+    };
+
+    const wrapZoomCallback = (target, key, method, flag) => {
+        const current = target[key];
+        const consumer = typeof current === 'function' && !current.isLibraryZoomHandler ? current : null;
+
+        const handler = function (context) {
+            const result = consumer?.apply(this, arguments);
+
+            const chart = context?.chart;
+            const state = chart ? chartStates.get(chart) : undefined;
+            if (state?.eventOptions[flag] && state.dotNetObjectReference)
+                state.dotNetObjectReference.invokeMethodAsync(method, getZoomPayload(chart)).catch(() => { });
+
+            return result;
+        };
+        handler.isLibraryZoomHandler = true;
+
+        target[key] = handler;
     };
 
     // Options come from `options.plugins.tooltipLine` (C# `LineChartPlugins.TooltipLine`). Chart.js falls back to these
@@ -282,7 +315,7 @@ if (!window.blazorexpress.chartjs) {
                 dataOverrides: new Map(),
                 datasetOverrides: new Map(),
                 dotNetObjectReference: null,
-                eventOptions: { hasHover: false, hasLegendClick: false, legendClickToggles: true },
+                eventOptions: { hasHover: false, hasLegendClick: false, hasPanComplete: false, hasZoomComplete: false, legendClickToggles: true },
                 isArcChart: false,
                 isHoverHandlerAdded: false,
                 lastHoverKey: '',
@@ -954,6 +987,48 @@ if (!window.blazorexpress.chartjs) {
 
     const isTimeScale = scale => scale && (scale.type === 'time' || scale.type === 'timeseries');
 
+    // The browser's wall-clock date and time of `time` (ms), without an offset, so .NET reads the date the chart shows.
+    const toWallClockString = (time) => {
+        const date = new Date(time);
+        return `${padNumber(date.getFullYear(), 4)}-${padNumber(date.getMonth() + 1, 2)}-${padNumber(date.getDate(), 2)}`
+            + `T${padNumber(date.getHours(), 2)}:${padNumber(date.getMinutes(), 2)}:${padNumber(date.getSeconds(), 2)}.${padNumber(date.getMilliseconds(), 3)}`;
+    };
+
+    const getScaleLabel = (scale, value) => {
+        if (!Number.isFinite(value))
+            return null;
+
+        try {
+            const label = scale.getLabelForValue(value);
+            return label === undefined || label === null ? null : String(label);
+        }
+        catch {
+            return null;
+        }
+    };
+
+    // The visible range of every scale, sent with the .NET zoom and pan events (C# ChartZoomEventArgs).
+    const getZoomPayload = (chart) => {
+        const scales = {};
+        Object.values(chart.scales ?? {}).forEach(scale => {
+            const min = Number.isFinite(scale.min) ? scale.min : null;
+            const max = Number.isFinite(scale.max) ? scale.max : null;
+            const isTime = isTimeScale(scale);
+
+            scales[scale.id] = {
+                min,
+                max,
+                minLabel: getScaleLabel(scale, min),
+                maxLabel: getScaleLabel(scale, max),
+                minTime: isTime && min !== null ? toWallClockString(min) : null,
+                maxTime: isTime && max !== null ? toWallClockString(max) : null,
+            };
+        });
+
+        const zoomLevel = chart.getZoomLevel?.();
+        return { scales, zoomLevel: Number.isFinite(zoomLevel) ? zoomLevel : 1 };
+    };
+
     // Passes the chart locale to the adapter of each time scale, and drops empty formats so the unit default applies.
     const applyTimeScaleOptions = (options) => {
         if (!options?.scales)
@@ -1007,6 +1082,10 @@ if (!window.blazorexpress.chartjs) {
             chart.blazorExpressClickHandler = true;
             chart.canvas.addEventListener('click', (event) => {
                 if (!isChartEvent(chart, 'click')) return;
+
+                // The click that ends a drag zoom or a pan is not a click on a data item (work item 26120801 AC-06). chartjs-plugin-zoom
+                // keeps isZoomingOrPanning() true until its own click filter runs, which Chart.js does on the next animation frame.
+                if (chart.isZoomingOrPanning?.()) return;
 
                 const activeElements = chart.getElementsAtEventForMode(event, 'nearest', { intersect: true }, true);
                 if (!activeElements || activeElements.length === 0) return;

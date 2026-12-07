@@ -352,4 +352,38 @@ public partial class LineChart : ChartComponentBase
     #endregion
 
     #endregion
+
+    #region Properties, Indexers
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when the user finishes panning the chart (chartjs-plugin-zoom <c>onPanComplete</c>),
+    /// with the visible range of every scale. A registered <c>OnPanComplete</c> function in the zoom options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when the user finishes panning the chart, with the visible range of every scale.")]
+    [Parameter]
+    public EventCallback<ChartZoomEventArgs> OnPanComplete { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when a zoom of the chart finishes (chartjs-plugin-zoom <c>onZoomComplete</c>), whether by wheel, drag,
+    /// pinch or a zoom method, with the visible range of every scale. A registered <c>OnZoomComplete</c> function in the zoom options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when a zoom of the chart finishes, with the visible range of every scale.")]
+    [Parameter]
+    public EventCallback<ChartZoomEventArgs> OnZoomComplete { get; set; }
+
+    internal override EventCallback<ChartZoomEventArgs> PanCompleteCallback => OnPanComplete;
+
+    internal override EventCallback<ChartZoomEventArgs> ZoomCompleteCallback => OnZoomComplete;
+
+    #endregion
 }

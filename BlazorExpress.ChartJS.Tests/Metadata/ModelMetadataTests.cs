@@ -33,7 +33,8 @@ public class ModelMetadataTests
         typeof(ChartPluginsAnnotation), typeof(ChartPluginsAnnotationCommon), typeof(ChartPluginsAnnotationInteraction), typeof(DoughnutChartPluginsAnnotation),
         typeof(ChartAnnotation), typeof(ChartAnnotationArrowHeads), typeof(ChartAnnotationCallout), typeof(ChartAnnotationFont), typeof(ChartAnnotationLabel),
         typeof(ChartAxisValue), typeof(ChartBoxAnnotation), typeof(ChartDoughnutLabelAnnotation), typeof(ChartEllipseAnnotation),
-        typeof(ChartLabelAnnotation), typeof(ChartLineAnnotation), typeof(ChartPointAnnotation), typeof(ChartPolygonAnnotation)
+        typeof(ChartLabelAnnotation), typeof(ChartLineAnnotation), typeof(ChartPointAnnotation), typeof(ChartPolygonAnnotation),
+        typeof(ChartScaleRange), typeof(ChartZoomEventArgs)
     ];
 
     private static readonly Type[] touchedTypes =

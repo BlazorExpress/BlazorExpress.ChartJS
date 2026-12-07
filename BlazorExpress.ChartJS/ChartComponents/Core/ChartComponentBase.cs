@@ -276,6 +276,34 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     }
 
     /// <summary>
+    /// Dispatches the end of a pan to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The visible range of every scale, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the end of a pan to the configured callback.")]
+    public async Task HandlePanCompleteAsync(ChartZoomEventArgs eventArgs)
+    {
+        if (PanCompleteCallback.HasDelegate)
+            await PanCompleteCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
+    /// Dispatches the end of a zoom to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The visible range of every scale, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the end of a zoom to the configured callback.")]
+    public async Task HandleZoomCompleteAsync(ChartZoomEventArgs eventArgs)
+    {
+        if (ZoomCompleteCallback.HasDelegate)
+            await ZoomCompleteCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
     /// Asynchronously hides a dataset (Chart.js <c>hide(datasetIndex)</c>). The dataset stays hidden across <see cref="UpdateAsync(ChartData, IChartOptions)" />.
     /// </summary>
     /// <remarks>An index above the chart's range does nothing, as does a call with no chart.</remarks>
@@ -944,7 +972,8 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     /// <summary>
     /// Gets the event options the browser-side chart needs: whether legend clicks toggle visibility and which event callbacks are bound.
     /// </summary>
-    internal ChartEventOptions EventOptions => new(OnHover.HasDelegate, OnLegendClick.HasDelegate, LegendClickToggles);
+    internal ChartEventOptions EventOptions =>
+        new(OnHover.HasDelegate, OnLegendClick.HasDelegate, LegendClickToggles, PanCompleteCallback.HasDelegate, ZoomCompleteCallback.HasDelegate);
 
     /// <summary>
     /// Gets or sets chart container height.
@@ -1039,6 +1068,11 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     public EventCallback<ChartLegendClickEventArgs> OnLegendClick { get; set; }
 
     /// <summary>
+    /// Gets the callback invoked when a pan ends; charts that support chartjs-plugin-zoom return their <c>OnPanComplete</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartZoomEventArgs> PanCompleteCallback => default;
+
+    /// <summary>
     /// Gets or sets chart container width.
     /// The default unit of measure is <see cref="Unit.Px" />.
     /// To change the unit of measure see <see cref="WidthUnit" />.
@@ -1065,14 +1099,20 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     [Parameter]
     public Unit WidthUnit { get; set; } = Unit.Px;
 
+    /// <summary>
+    /// Gets the callback invoked when a zoom ends; charts that support chartjs-plugin-zoom return their <c>OnZoomComplete</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartZoomEventArgs> ZoomCompleteCallback => default;
+
     #endregion
 
     #region Nested Types
 
     /// <summary>
-    /// The event options sent to the browser-side chart. Serialized as <c>hasHover</c>, <c>hasLegendClick</c> and <c>legendClickToggles</c>.
+    /// The event options sent to the browser-side chart. Serialized as <c>hasHover</c>, <c>hasLegendClick</c>, <c>legendClickToggles</c>,
+    /// <c>hasPanComplete</c> and <c>hasZoomComplete</c>.
     /// </summary>
-    internal readonly record struct ChartEventOptions(bool HasHover, bool HasLegendClick, bool LegendClickToggles);
+    internal readonly record struct ChartEventOptions(bool HasHover, bool HasLegendClick, bool LegendClickToggles, bool HasPanComplete, bool HasZoomComplete);
 
     #endregion
 }
