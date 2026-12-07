@@ -1,4 +1,4 @@
-<BarChart role="img" aria-label="Bar chart: revenue and costs per quarter in 2026, in thousand US dollars, on a white background that is kept in exported images" @ref="barChart" Width="600" />
+<BarChart role="img" aria-label="Bar chart: revenue and costs per quarter in 2026, in thousand US dollars, on a white background that is kept in exported images" @ref="barChart" Width="600" ContainerStyle="background-color: #ffffff;" />
 
 <div class="buttons mt-3 mb-2">
     <button type="button" class="button is-small" @onclick="ShowImageAsync">Show exported image</button>
@@ -11,7 +11,8 @@
 }
 
 @code {
-    // Dark text and grid colours, since the background is white in light and dark themes.
+    // Dark text and grid colours, since the background is white in light and dark themes. The chart's container is white as well,
+    // so the page around the canvas matches what the plugin paints, before the first draw too.
     private const string TextColor = "#374151";
     private const string GridColor = "#d1d5db";
 

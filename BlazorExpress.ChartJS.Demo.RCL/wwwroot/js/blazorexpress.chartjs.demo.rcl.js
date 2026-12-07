@@ -2576,7 +2576,18 @@ window.accessibilitySelfCheck = (() => {
                     if ((fill || border) && best < 3) { marks++; break; }
                 }
             });
-            const textColours = [chart.legend?.options?.labels?.color, ...Object.values(chart.scales ?? {}).map(s => s.options?.ticks?.color), win.Chart.defaults.color];
+            // The colours of the text the chart draws. Chart.js resolves each one back to Chart.defaults.color when the chart sets none,
+            // so a default the chart overrides everywhere (such as dark text on a white canvas background) is not counted on its own.
+            const plugins = chart.options?.plugins;
+            const textColours = [
+                chart.legend?.options?.display !== false ? chart.legend?.options?.labels?.color : null,
+                plugins?.title?.display ? plugins.title.color : null,
+                plugins?.subtitle?.display ? plugins.subtitle.color : null,
+                ...Object.values(chart.scales ?? {}).filter(s => s.options?.display !== false).flatMap(s => [
+                    s.options?.ticks?.display !== false ? s.options?.ticks?.color : null,
+                    s.options?.title?.display ? s.options.title.color : null,
+                ]),
+            ];
             if (textColours.map(colour).filter(Boolean).some(c => ratio(over(c, bg), bg) < 4.5)) text++;
             const series = ['pie', 'doughnut', 'polarArea'].includes(chart.config.type) ? (chart.data.labels?.length ?? 0) : chart.data.datasets.length;
             const labelled = chart.legend?.options?.display !== false || chart.options?.plugins?.datalabels?.display === true || !!chart.$datalabels;
