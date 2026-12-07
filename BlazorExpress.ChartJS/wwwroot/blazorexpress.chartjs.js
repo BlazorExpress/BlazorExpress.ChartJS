@@ -108,6 +108,51 @@ if (!window.blazorexpress.chartjs) {
         };
     };
 
+    // Plugins the app registered by name (rule PLUGIN-001). A chart lists the name in its plugin names, and only this map is
+    // consulted: names are never looked up on `window` or evaluated as code.
+    const registeredPlugins = new Map();
+
+    // Official plugins the library types in C#. Their script-tag builds register themselves with Chart.js when they load.
+    const typedPluginScripts = { annotation: 'chartjs-plugin-annotation', zoom: 'chartjs-plugin-zoom' };
+    const warnedMissingPlugins = new Set();
+
+    const registerPlugin = (name, plugin) => {
+        if (typeof name !== 'string' || name.trim() === '') {
+            console.error('BlazorExpress.ChartJS: registerPlugin needs a non-empty name.');
+            return false;
+        }
+
+        if (plugin === null || typeof plugin !== 'object' || typeof plugin.id !== 'string' || plugin.id.trim() === '') {
+            console.error(`BlazorExpress.ChartJS: registerPlugin("${name}") needs a Chart.js plugin object with an id.`);
+            return false;
+        }
+
+        registeredPlugins.set(name, plugin);
+        return true;
+    };
+
+    // The plugins one chart adds to its config: `ChartDataLabels` as before, and every other name from the registry.
+    const resolveChartPlugins = (plugins) => {
+        const resolved = [];
+
+        for (const name of plugins ?? []) {
+            if (name === 'ChartDataLabels')
+                continue;
+
+            const plugin = registeredPlugins.get(name);
+            if (!plugin) {
+                console.error(`BlazorExpress.ChartJS: no plugin is registered as "${name}". `
+                    + 'Register it with blazorexpress.chartjs.registerPlugin before the chart is created. The chart is drawn without it.');
+                continue;
+            }
+
+            if (!resolved.includes(plugin))
+                resolved.push(plugin);
+        }
+
+        return resolved;
+    };
+
     const applyDataLabelsBackgroundColor = (options) => {
         options.plugins ??= {};
         options.plugins.datalabels ??= {};
@@ -470,6 +515,21 @@ if (!window.blazorexpress.chartjs) {
         const deadline = performance.now() + maxAnimationWaitMs;
         while (animator.running(chart) && performance.now() < deadline)
             await new Promise(resolve => setTimeout(resolve, 16));
+    };
+
+    // Typed plugin options for an official plugin whose script is missing draw nothing, so say so once per page (rule PLUGIN-001).
+    const warnIfTypedPluginIsMissing = (options, chartPlugins) => {
+        for (const [id, script] of Object.entries(typedPluginScripts)) {
+            if (options?.plugins?.[id] == null || warnedMissingPlugins.has(id))
+                continue;
+
+            if (Chart.registry?.plugins?.get?.(id) || (chartPlugins ?? []).some(plugin => plugin?.id === id))
+                continue;
+
+            warnedMissingPlugins.add(id);
+            console.warn(`BlazorExpress.ChartJS: the chart sets "${id}" plugin options, but ${script} is not loaded. `
+                + `Add its script tag after Chart.js. The chart is drawn without it.`);
+        }
     };
 
     const warnIfChartJsIsOutdated = () => {
@@ -1043,8 +1103,11 @@ if (!window.blazorexpress.chartjs) {
                     if (hooks.applyDataLabelsBackgroundColorOnCreate)
                         applyDataLabelsBackgroundColor(options);
                 }
+
+                _plugins.push(...resolveChartPlugins(plugins));
             }
 
+            warnIfTypedPluginIsMissing(options, _plugins);
             applyEventHandlers(options);
             applyTimeScaleOptions(options);
             registerDateAdapter();
@@ -1206,6 +1269,7 @@ if (!window.blazorexpress.chartjs) {
                     applyDataLabelsBackgroundColor(options);
                 }
 
+                warnIfTypedPluginIsMissing(options, chart.config.plugins);
                 applyEventHandlers(options);
                 applyTimeScaleOptions(options);
 
@@ -1259,6 +1323,9 @@ if (!window.blazorexpress.chartjs) {
 
     // Public: the app registers each function it references from C# (`new ChartFunction("<name>")`).
     window.blazorexpress.chartjs.registerFunction = registerFunction;
+
+    // Public: the app registers each Chart.js plugin it loaded under a name, then lists that name in the chart's plugin names.
+    window.blazorexpress.chartjs.registerPlugin = registerPlugin;
 
     window.blazorexpress.chartjs.bar = createChartTypeModule({ applyDataLabelsBackgroundColorOnCreate: true });
     window.blazorexpress.chartjs.bubble = createChartTypeModule();
