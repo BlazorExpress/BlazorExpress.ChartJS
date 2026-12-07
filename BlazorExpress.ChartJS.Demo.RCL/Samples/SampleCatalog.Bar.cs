@@ -582,6 +582,63 @@ public static partial class SampleCatalog
                 ChartJsSampleUrl = null,
                 ApiLinks = [Api("BarChartDataset", "barchart-dataset-properties"), Api("BarChartOptions", "barchart-options-properties"), Api("ChartAxesTitle", "chart-axes-title-properties"), Api("ChartPluginsLegend", "chart-plugins-legend-properties"), Api("BarChart parameters", "parameters")],
             },
+            new()
+            {
+                ChartKey = ChartKey,
+                Slug = "sales-against-target",
+                Title = "Sales against a target",
+                Description = "Monthly sales bars against a dashed target line at $120k, with the target in the line's label.",
+                UseWhen = "bars should be read against one goal or limit, such as a sales target, a budget or a quota.",
+                Category = SampleCategory.Plugins,
+                Tags = ["bar", "annotation"],
+                DemoTypes = [typeof(BarChart_Demo_41_Sales_Against_Target)],
+                IsNewIn210 = true,
+                ChartJsSampleUrl = null,
+                ApiLinks = [Api("ChartPluginsAnnotation", "chart-plugins-annotation-properties"), Api("ChartLineAnnotation", "chart-line-annotation-properties"), Api("ChartAnnotationLabel", "chart-annotation-label-properties")],
+            },
+            new()
+            {
+                ChartKey = ChartKey,
+                Slug = "orders-against-average",
+                Title = "Orders against the average",
+                Description = "Daily orders for 30 days with a dotted line at their average, worked out in C# from the same data.",
+                UseWhen = "each bar should be compared with an average or another value worked out from the data.",
+                Category = SampleCategory.Plugins,
+                Tags = ["bar", "annotation"],
+                DemoTypes = [typeof(BarChart_Demo_42_Orders_Against_Average)],
+                IsNewIn210 = true,
+                ChartJsSampleUrl = null,
+                ApiLinks = [Api("ChartPluginsAnnotation", "chart-plugins-annotation-properties"), Api("ChartLineAnnotation", "chart-line-annotation-properties"), Api("ChartAnnotationLabel", "chart-annotation-label-properties")],
+            },
+            new()
+            {
+                ChartKey = ChartKey,
+                Slug = "highlighted-weeks",
+                Title = "Highlighted weeks",
+                Description = "Weekly sales with the Black Friday and Cyber Monday weeks shaded by a box that covers both bars in full.",
+                UseWhen = "a few categories, such as a sale period, a holiday or a campaign, should stand out on a category axis.",
+                Category = SampleCategory.Plugins,
+                Tags = ["bar", "annotation"],
+                DemoTypes = [typeof(BarChart_Demo_43_Highlighted_Weeks)],
+                IsNewIn210 = true,
+                ChartJsSampleUrl = null,
+                ApiLinks = [Api("ChartPluginsAnnotation", "chart-plugins-annotation-properties"), Api("ChartBoxAnnotation", "chart-box-annotation-properties"), Api("ChartAnnotationLabel", "chart-annotation-label-properties")],
+            },
+            new()
+            {
+                ChartKey = ChartKey,
+                Slug = "canvas-background-plugin",
+                Title = "Canvas background plugin",
+                Description = "The app's own Chart.js plugin, registered by name with options from C#, gives the chart a white background that exported images keep.",
+                UseWhen = "the app has its own Chart.js plugin, or one the library does not type, and needs it on some charts with options set in C#.",
+                Category = SampleCategory.Plugins,
+                Tags = ["bar", "plugins", "export", "js-function"],
+                DemoTypes = [typeof(BarChart_Demo_44_Canvas_Background_Plugin)],
+                IsNewIn210 = true,
+                UsesJsFunction = true,
+                ChartJsSampleUrl = null,
+                ApiLinks = [Api("BarChartPlugins", "barchart-plugins-properties"), Api("Common methods", "common-methods"), Api("BarChart parameters", "parameters")],
+            },
         ];
     }
 

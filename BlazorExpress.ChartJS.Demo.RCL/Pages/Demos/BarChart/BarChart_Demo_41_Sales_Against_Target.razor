@@ -1,0 +1,49 @@
+<BarChart role="img" aria-label="Bar chart: monthly sales in thousand US dollars in 2026, January to December, against a dashed target line at 120" @ref="barChart" Width="600" />
+
+<p class="mt-3 mb-0">@MonthsOnTarget of 12 months reached the target of $@(Target)k.</p>
+
+@code {
+    private const double Target = 120;
+    private readonly List<double?> sales = [96, 104, 118, 111, 126, 132, 115, 122, 137, 129, 141, 158];
+
+    private BarChart barChart = default!;
+
+    private int MonthsOnTarget => sales.Count(value => value >= Target);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var chartData = new ChartData
+            {
+                Labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+                Datasets = [new BarChartDataset { Label = "Sales ($k)", Data = sales, BackgroundColor = ["#0072b2"], BorderColor = ["#0072b2"] }],
+            };
+
+            var options = new BarChartOptions { Responsive = true };
+            options.Scales.Y!.Title = new ChartAxesTitle { Display = true, Text = "Sales ($k)", Color = null };
+
+            // A horizontal line on the y-axis at the target, with its value as the label.
+            // Needs the chartjs-plugin-annotation script tag after Chart.js.
+            options.Plugins.Annotation = new ChartPluginsAnnotation
+            {
+                Annotations = new()
+                {
+                    ["target"] = new ChartLineAnnotation
+                    {
+                        ScaleID = "y",
+                        Value = Target,
+                        BorderColor = "#d55e00",
+                        BorderWidth = 2,
+                        BorderDash = [6, 4],
+                        Label = new ChartAnnotationLabel { Display = true, Content = [$"Target ${Target}k"], Position = "end" },
+                    },
+                },
+            };
+
+            await barChart.InitializeAsync(chartData, options);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+}

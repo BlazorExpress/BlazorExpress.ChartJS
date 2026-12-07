@@ -711,6 +711,74 @@
     </Block>
     <Demo Type="typeof(BarChart_Demo_40_Colour_Bars_By_Value)" Tabs="true" />
 </SampleSection>
+
+<SampleSection Slug="sales-against-target">
+    <Block>
+        A sales team sees each month's sales against the yearly target. A line annotation on the y-axis draws the target across all bars, with its value as the label.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Set <code>Options.Plugins.Annotation = new ChartPluginsAnnotation { Annotations = new() { ["target"] = new ChartLineAnnotation { ScaleID = "y", Value = 120 } } }</code>.</li>
+                <li>Set <code>Label = new ChartAnnotationLabel { Display = true, Content = ["Target $120k"], Position = "end" }</code> to write the value at the right end of the line.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(BarChart_Demo_41_Sales_Against_Target)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="orders-against-average">
+    <Block>
+        A shop compares each day's orders with the 30-day average. The average is worked out in C# from the same data and drawn as a dotted line, so days above and below it are easy to pick out.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Work out the average in C#, for example <code>orders.Average(value =&gt; value ?? 0)</code>.</li>
+                <li>Add <code>["average"] = new ChartLineAnnotation { ScaleID = "y", Value = average, BorderDash = [2, 3] }</code> with a label that shows the value.</li>
+                <li>When the data changes, set the annotation's <code>Value</code> again and call <code>UpdateAsync</code>.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(BarChart_Demo_42_Orders_Against_Average)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="highlighted-weeks">
+    <Block>
+        A retailer highlights the Black Friday and Cyber Monday weeks on a chart of weekly sales. On a category axis a number is a label's index; a box from half a step before the first week to half a step after the last covers both bars in full.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Find the indexes of the first and last label to highlight, for example <code>weeks.IndexOf("W48")</code>.</li>
+                <li>Add <code>new ChartBoxAnnotation { XMin = first - 0.5, XMax = last + 0.5, DrawTime = ChartDrawTime.BeforeDatasetsDraw }</code>. With no <code>YMin</code> and <code>YMax</code>, the box is as tall as the chart.</li>
+                <li><code>XMin = "W48"</code> also works, but it starts at the middle of that bar.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(BarChart_Demo_43_Highlighted_Weeks)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="canvas-background-plugin">
+    <Block>
+        A report exports its charts as PNG images, and a transparent background turns dark in some viewers. A small Chart.js plugin of the app's own fills the canvas before Chart.js draws. The app registers it by name, lists the name in <code>InitializeAsync</code>, and sends its options through <code>Plugins.Custom</code>; the exported image keeps the background.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Register the plugin in your own script file with <code>blazorexpress.chartjs.registerPlugin("demo.canvasBackground", plugin)</code>, as below. Names are only looked up in this registry, never on <code>window</code>.</li>
+                <li>Pass <code>["demo.canvasBackground"]</code> as the plugins argument of <code>InitializeAsync</code>. Only charts that list the name use the plugin.</li>
+                <li>Set <code>Options.Plugins.Custom = new Dictionary&lt;string, object&gt; { ["canvasBackground"] = new { Color = "#ffffff" } }</code>. The key is the plugin's <code>id</code>; Chart.js hands these options to the plugin.</li>
+                <li>Call <code>ToBase64ImageAsync()</code> or <code>DownloadImageAsync("file.png")</code>: the image has the white background.</li>
+            </ol>
+        </div>
+    </Block>
+    <CodeChunk Class="mb-3" LanguageCode="LanguageCode.JavaScript" FilePath="~\Pages\Demos\BarChart\BarChart_Demo_44_Canvas_Background_Plugin_Snippet.js" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
+    <Demo Type="typeof(BarChart_Demo_44_Canvas_Background_Plugin)" Tabs="true" />
+</SampleSection>
 </CascadingValue>
 
 <SamplePageFooter ChartKey="@SampleChartKeys.BarChart" Sample="@Sample" />

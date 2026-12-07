@@ -1,0 +1,51 @@
+<BarChart role="img" aria-label="@($"Bar chart: online orders per day over the last 30 days, with a dotted line at the 30-day average of {average:N0} orders")" @ref="barChart" Width="600" />
+
+@code {
+    private static readonly DateOnly FirstDay = new(2026, 6, 1);
+
+    private BarChart barChart = default!;
+    private double average;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var orders = Enumerable.Range(0, 30)
+                .Select(day => (double?)Math.Round(410 + 45 * Math.Sin(day / 2.2) + (FirstDay.AddDays(day).DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? -90 : 25)))
+                .ToList();
+
+            // The line's value is worked out in C# from the same data the bars show.
+            average = Math.Round(orders.Average(value => value ?? 0));
+            StateHasChanged();
+
+            var chartData = new ChartData
+            {
+                Labels = Enumerable.Range(0, 30).Select(day => FirstDay.AddDays(day).ToString("dd MMM")).ToList(),
+                Datasets = [new BarChartDataset { Label = "Orders", Data = orders, BackgroundColor = ["#0072b2"], BorderColor = ["#0072b2"] }],
+            };
+
+            var options = new BarChartOptions { Responsive = true };
+
+            // A dotted line at the average, with its value in the label. Needs the chartjs-plugin-annotation script tag after Chart.js.
+            options.Plugins.Annotation = new ChartPluginsAnnotation
+            {
+                Annotations = new()
+                {
+                    ["average"] = new ChartLineAnnotation
+                    {
+                        ScaleID = "y",
+                        Value = average,
+                        BorderColor = "#d55e00",
+                        BorderWidth = 2,
+                        BorderDash = [2, 3],
+                        Label = new ChartAnnotationLabel { Display = true, Content = [$"30-day average: {average:N0}"], Position = "start" },
+                    },
+                },
+            };
+
+            await barChart.InitializeAsync(chartData, options);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+}

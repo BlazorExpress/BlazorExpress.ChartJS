@@ -442,6 +442,20 @@ function runTimeAxisSelfCheck() {
     register('demo.forecastCanDrag', (event, datasetIndex, index) => datasetIndex === 1 && index >= 6);
 })();
 
+// The bar chart sample "Canvas background plugin" (work item 26120801): the app's own Chart.js plugin, registered by name.
+// It fills the whole canvas behind the chart, so an exported image gets this background instead of a transparent one.
+window.blazorexpress?.chartjs?.registerPlugin('demo.canvasBackground', {
+    id: 'canvasBackground',
+    beforeDraw: (chart, args, options) => {
+        const { ctx } = chart;
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-over';
+        ctx.fillStyle = options.color ?? '#ffffff';
+        ctx.fillRect(0, 0, chart.width, chart.height);
+        ctx.restore();
+    },
+});
+
 // Drag-end bridge for the line chart sample "Drag to edit a forecast" (work item 26120801). connect() registers a drag-end
 // function under the component's own name that sends the dragged point's new value to its OnPointDragged method.
 window.demoForecastEditor = {
