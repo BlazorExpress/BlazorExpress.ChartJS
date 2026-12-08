@@ -1,0 +1,138 @@
+@attribute [Route(pageUrl)]
+@layout DocsMainLayout
+
+<SiteMetaTags PageUrl="@pageUrl" Title="@metaTitle" Description="@metaDescription" />
+
+<DemoPageHero Title="@pageTitle">
+    <SubTitleTemplate>
+        @((MarkupString)pageDescription)
+    </SubTitleTemplate>
+</DemoPageHero>
+
+<div class="content">
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="How plugins work" PageUrl="@pageUrl" Link="how-plugins-work">
+        <Block>
+            <p>
+                Chart.js adds features such as zoom and annotations through plugins. BlazorExpress.ChartJS ships no plugin code: your app loads each plugin
+                with its own script tag, the way it loads Chart.js, and turns it on from C#.
+            </p>
+            <ul>
+                <li><strong>Typed plugins.</strong> chartjs-plugin-zoom (zoom and pan) and chartjs-plugin-annotation (lines, boxes, labels and more) have C# options:
+                    <code>Options.Plugins.Zoom</code> and <code>Options.Plugins.Annotation</code>, with methods and events on the chart components.</li>
+                <li><strong>Any other plugin.</strong> Register it by name in your own script with <code>blazorexpress.chartjs.registerPlugin</code>, list the name when you
+                    initialize the chart, and send its options from C# through <code>Options.Plugins.Custom</code>.</li>
+                <li><strong>Data labels.</strong> chartjs-plugin-datalabels keeps working as before, with the <code>"ChartDataLabels"</code> name.</li>
+            </ul>
+            <p>
+                Zoom works on bar, line, scatter and bubble charts. Annotations work on bar, line, scatter and bubble charts, and doughnut charts take the doughnut label annotation.
+            </p>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Script tags" PageUrl="@pageUrl" Link="script-tags">
+        <Block>
+            <p>
+                Add each plugin's script tag after Chart.js and before <code>blazorexpress.chartjs.js</code>, in <code>wwwroot/index.html</code> (WebAssembly) or
+                <code>App.razor</code> (Web App). The versions below are the ones this release is tested with. Keep the <code>integrity</code> attribute, so the browser refuses a changed file.
+            </p>
+            <ul>
+                <li>When a chart sets <code>Plugins.Zoom</code> or <code>Plugins.Annotation</code> and the plugin's script is missing, the browser console shows one warning naming the plugin, and the chart is drawn without it.</li>
+                <li>chartjs-plugin-zoom 3 needs no other script for touch: pinch and pan use pointer events.</li>
+            </ul>
+        </Block>
+        <CodeChunk Class="mb-3" LanguageCode="LanguageCode.HTML" FilePath="~\Pages\Docs\Plugins\Plugins_01_Script_Tags_Snippet.html" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Zoom and pan" PageUrl="@pageUrl" Link="zoom-and-pan">
+        <Block>
+            <strong>How to use:</strong>
+            <ol>
+                <li>Set <code>Options.Plugins.Zoom = new ChartPluginsZoom { ... }</code>. <code>Zoom.Wheel</code>, <code>Zoom.Pinch</code> and <code>Zoom.Drag</code> turn on wheel, pinch and drag-rectangle zoom; <code>Pan</code> turns on drag to pan. <code>Mode</code> picks the axes: <code>ChartZoomMode.X</code>, <code>Y</code> or <code>XY</code>.</li>
+                <li>Set <code>Wheel.ModifierKey = ChartModifierKey.Ctrl</code> so the mouse wheel still scrolls the page, and <code>Pan.ModifierKey</code> when drag zoom and pan share a chart.</li>
+                <li>Set <code>Limits</code> per axis id, for example <code>["x"] = new ChartPluginsZoomLimit { Min = ChartZoomLimitValue.Original, Max = ChartZoomLimitValue.Original, MinRange = 7 }</code>. On a time axis, <code>Min</code> and <code>Max</code> take dates.</li>
+                <li>Call <code>ZoomAsync(factor)</code> (2 shows half the range, 0.5 twice the range), <code>PanAsync(deltaX, deltaY)</code>, <code>ZoomScaleAsync(scaleId, min, max)</code> and <code>ResetZoomAsync()</code> from your code, and read <code>GetZoomLevelAsync()</code> and <code>IsZoomedOrPannedAsync()</code>. <code>Limits</code> hold for gestures, <code>ZoomAsync</code> and <code>PanAsync</code>; <code>ZoomScaleAsync</code> shows the range you give it.</li>
+                <li>Handle <code>OnZoomComplete</code> and <code>OnPanComplete</code>. <code>ChartZoomEventArgs.Scales</code> holds each axis's range: numbers in <code>Min</code> and <code>Max</code>, category labels in <code>MinLabel</code> and <code>MaxLabel</code>, and dates in <code>MinTime</code> and <code>MaxTime</code>.</li>
+            </ol>
+            <ul>
+                <li>The click that ends a drag zoom or a pan doesn't raise <code>OnClick</code>.</li>
+                <li>On a phone, a chart that zooms and pans only along x leaves vertical swipes to the page, so the page still scrolls. With <code>XY</code> the chart takes every swipe.</li>
+            </ul>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Keep zoom when data updates" PageUrl="@pageUrl" Link="keep-zoom-on-update">
+        <Block>
+            <p>
+                A live chart keeps the user's zoom and pan across <code>UpdateAsync</code>, until the app calls <code>ResetZoomAsync</code>. When an update changes an axis's own
+                <code>Min</code> or <code>Max</code>, the new range wins and that axis's zoom is cleared. <code>ResetZoomAsync</code> then returns to the latest range the app set.
+            </p>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Annotations" PageUrl="@pageUrl" Link="annotations">
+        <Block>
+            <strong>How to use:</strong>
+            <ol>
+                <li>Set <code>Options.Plugins.Annotation = new ChartPluginsAnnotation { Annotations = new() { ["target"] = new ChartLineAnnotation { ScaleID = "y", Value = 120 } } }</code>. Each key names one annotation.</li>
+                <li>Pick the type: <code>ChartLineAnnotation</code>, <code>ChartBoxAnnotation</code>, <code>ChartLabelAnnotation</code>, <code>ChartPointAnnotation</code>, <code>ChartEllipseAnnotation</code> or <code>ChartPolygonAnnotation</code>. On a doughnut chart, use <code>DoughnutChartPluginsAnnotation</code> with <code>ChartDoughnutLabelAnnotation</code>.</li>
+                <li>Positions such as <code>Value</code>, <code>XMin</code> and <code>YMax</code> take a number, a category label or a date. On a category axis a number is a label's index.</li>
+                <li>Handle <code>OnAnnotationClick</code>, <code>OnAnnotationEnter</code> and <code>OnAnnotationLeave</code>. <code>ChartAnnotationEventArgs.Name</code> is the key of the annotation.</li>
+                <li>To change annotations, set <code>Annotations</code> again and call <code>UpdateAsync</code>: added, changed and removed annotations follow.</li>
+            </ol>
+            <p>A chart created in a hidden tab or dialog draws its annotations once it is shown and has a size.</p>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Other plugins" PageUrl="@pageUrl" Link="other-plugins">
+        <Block>
+            <strong>How to use:</strong>
+            <ol>
+                <li>In your own script file, call <code>blazorexpress.chartjs.registerPlugin(name, plugin)</code> for each plugin, before any chart that uses it is created. The plugin is a Chart.js plugin object with an <code>id</code>.</li>
+                <li>Pass the names as the plugins argument of <code>InitializeAsync</code>, for example <code>["demo.canvasBackground"]</code>. Only charts that list a name use that plugin.</li>
+                <li>Set <code>Options.Plugins.Custom</code>: each key is a plugin <code>id</code>, sent to Chart.js as <code>options.plugins.&lt;id&gt;</code>. Function options take a <code>ChartFunction</code>, like any other option. A key that a typed property already sends, such as <code>tooltip</code> or <code>zoom</code>, throws an <code>ArgumentException</code>: set that property instead.</li>
+            </ol>
+            <ul>
+                <li>Names are looked up only in this registry, never on <code>window</code> or by running code. An unknown name logs one console error, and the chart is drawn without it.</li>
+                <li>A plugin you register runs with your page's rights. Register only code you trust, and treat <code>Custom</code> options as data you set, not text users type.</li>
+                <li>Some plugins register themselves with Chart.js for every chart when their script loads. Call <code>Chart.unregister(plugin)</code> before you register them by name, as below.</li>
+            </ul>
+        </Block>
+        <CodeChunk Class="mb-3" LanguageCode="LanguageCode.JavaScript" FilePath="~\Pages\Docs\Plugins\Plugins_02_Register_Plugin_Snippet.js" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
+        <CodeChunk Class="mb-3" LanguageCode="LanguageCode.Razor" FilePath="~\Pages\Docs\Plugins\Plugins_03_Use_Registered_Plugin_Snippet.razor" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Keyboard and screen readers" PageUrl="@pageUrl" Link="keyboard-and-screen-readers">
+        <Block>
+            <ul>
+                <li>Wheel, pinch, drag and pan need a pointer. Give every chart that zooms, pans or drags visible buttons that call the same methods, such as Zoom in, Zoom out and Reset zoom (WCAG 2.1.1). The library adds no keyboard handling to the canvas.</li>
+                <li>Offer an annotation's click action outside the chart too, for example a button per marker.</li>
+                <li>Name the key annotations in the chart's <code>aria-label</code>, for example "with a dashed target line at 120". See <a href="@DemoRouteConstants.Docs_Accessibility">Accessible charts</a>.</li>
+            </ul>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Samples" PageUrl="@pageUrl" Link="samples">
+        <Block>
+            @foreach (var chart in pluginSamples.GroupBy(s => s.ChartKey))
+            {
+                <p class="mb-1"><strong>@(SampleCatalog.GetChart(chart.Key)?.Name ?? chart.Key)</strong></p>
+                <ul class="mt-0">
+                    @foreach (var sample in chart)
+                    {
+                        <li><a href="@sample.Url">@sample.Title</a>: @sample.Description</li>
+                    }
+                </ul>
+            }
+        </Block>
+    </DemoSection>
+</div>
+
+@code {
+    private const string pageUrl = DemoRouteConstants.Docs_Plugins;
+    private const string pageTitle = "Plugins: zoom, annotations and more";
+    private const string pageDescription = "Load Chart.js plugins with script tags, turn on zoom, pan and annotations with typed C# options, and use any other plugin by registering it by name.";
+    private const string metaTitle = "Blazor Chart Zoom, Annotations and Plugins";
+    private const string metaDescription = "Add chartjs-plugin-zoom and chartjs-plugin-annotation to BlazorExpress.ChartJS charts with C# options, methods and events, and register any other Chart.js plugin by name.";
+
+    private static readonly IReadOnlyList<SampleInfo> pluginSamples = SampleCatalog.All.Where(s => s.IsNewIn210).ToList();
+}

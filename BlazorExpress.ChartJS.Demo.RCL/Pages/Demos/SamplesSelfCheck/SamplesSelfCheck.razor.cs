@@ -204,6 +204,8 @@ public partial class SamplesSelfCheck : ComponentBase, IDisposable
             Check("Samples on an unknown chart page", "none", Describe(all.Where(s => SampleCatalog.GetChart(s.ChartKey) is null).Select(s => s.Url))),
             Check("Samples with no description or no tag", "none", Describe(all.Where(s => string.IsNullOrWhiteSpace(s.Description) || s.Tags.Count == 0).Select(s => s.Url))),
             Check("Not-yet-available samples", "7", SampleCatalog.Unavailable.Count.ToString()),
+            Check("Samples new in 2.1.0 (work item 26120801 AC-17)", "14: 8 line, 4 bar, 1 doughnut, 1 scatter",
+                $"{all.Count(s => s.IsNewIn210)}: {string.Join(", ", all.Where(s => s.IsNewIn210).GroupBy(s => s.ChartKey).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Count()} {g.Key.Replace("-chart", string.Empty)}"))}"),
             Check("Demo components with no embedded source", "none", Describe(demosWithoutSource)),
             Check("Demo sources that use a site UI component (rules.md: framework-neutral demo sources)", "none", Describe(FindSiteComponentTags(assembly))),
         };

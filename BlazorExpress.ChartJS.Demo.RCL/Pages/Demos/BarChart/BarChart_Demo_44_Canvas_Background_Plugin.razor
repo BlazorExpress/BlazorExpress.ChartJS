@@ -1,0 +1,57 @@
+<BarChart role="img" aria-label="Bar chart: revenue and costs per quarter in 2026, in thousand US dollars, on a white background that is kept in exported images" @ref="barChart" Width="600" ContainerStyle="background-color: #ffffff;" />
+
+<div class="buttons mt-3 mb-2">
+    <button type="button" class="button is-small" @onclick="ShowImageAsync">Show exported image</button>
+    <button type="button" class="button is-small" @onclick="DownloadAsync">Download PNG</button>
+</div>
+
+@if (imageDataUrl is not null)
+{
+    <img src="@imageDataUrl" alt="Exported image of the quarterly revenue and costs bar chart, on a white background" style="max-width: 300px; border: 1px solid #8c8c8c;" />
+}
+
+@code {
+    // Dark text and grid colours, since the background is white in light and dark themes. The chart's container is white as well,
+    // so the page around the canvas matches what the plugin paints, before the first draw too.
+    private const string TextColor = "#374151";
+    private const string GridColor = "#d1d5db";
+
+    private BarChart barChart = default!;
+    private string? imageDataUrl;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var chartData = new ChartData
+            {
+                Labels = ["Q1", "Q2", "Q3", "Q4"],
+                Datasets =
+                [
+                    new BarChartDataset { Label = "Revenue", Data = [182, 204, 197, 238], BackgroundColor = ["#0072b2"], BorderColor = ["#0072b2"] },
+                    // Outlined bars, so costs differ from revenue by more than colour.
+                    new BarChartDataset { Label = "Costs", Data = [141, 152, 149, 166], BackgroundColor = ["rgba(213, 94, 0, 0.2)"], BorderColor = ["#d55e00"], BorderWidth = [2] },
+                ],
+            };
+
+            var options = new BarChartOptions { Responsive = true };
+            options.Scales.X!.Ticks = new ChartAxesTicks { Color = TextColor };
+            options.Scales.X.Grid = new ChartAxesGrid { Color = GridColor };
+            options.Scales.Y!.Ticks = new ChartAxesTicks { Color = TextColor };
+            options.Scales.Y.Grid = new ChartAxesGrid { Color = GridColor };
+            options.Plugins.Legend.Labels = new ChartPluginsLegendLabels { Color = TextColor };
+
+            // Options of the app's own plugin, sent as options.plugins.canvasBackground.
+            options.Plugins.Custom = new Dictionary<string, object> { ["canvasBackground"] = new { Color = "#ffffff" } };
+
+            // The plugin was registered by name in the app's script (above); only charts that list the name use it.
+            await barChart.InitializeAsync(chartData, options, ["demo.canvasBackground"]);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    private async Task ShowImageAsync() => imageDataUrl = await barChart.ToBase64ImageAsync();
+
+    private Task DownloadAsync() => barChart.DownloadImageAsync("quarterly-revenue.png");
+}

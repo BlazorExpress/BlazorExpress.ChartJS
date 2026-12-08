@@ -17,6 +17,10 @@
                 {
                     <span class="tag is-success is-light">New in 2.0.0</span>
                 }
+                @if (Sample.IsNewIn210)
+                {
+                    <span class="tag is-success is-light">New in 2.1.0</span>
+                }
                 @if (Sample.UsesJsFunction)
                 {
                     <span class="tag is-info is-light">JS function</span>

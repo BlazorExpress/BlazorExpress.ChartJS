@@ -24,6 +24,21 @@ public class ChartPlugins
     public ChartPluginsColors? Colors { get; set; }
 
     /// <summary>
+    /// Gets or sets the options of plugins the app registered by name with <c>blazorexpress.chartjs.registerPlugin</c>, keyed by each plugin's id.
+    /// Each entry is sent as <c>options.plugins.&lt;id&gt;</c>, so the plugin reads it as its options. List the registered name in the chart's plugin names too.
+    /// An id that a typed property of the chart's plugins class sends (such as <c>legend</c>, <c>tooltip</c> or <c>zoom</c>) throws an <see cref="ArgumentException" /> when the chart is initialized or updated.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the options of plugins the app registered by name, keyed by each plugin's id and sent as options.plugins.<id>.")]
+    [JsonExtensionData]
+    [ParameterTypeName("Dictionary<string, object>?")]
+    public Dictionary<string, object>? Custom { get; set; }
+
+    /// <summary>
     /// Gets or sets the options of the built-in filler plugin, which draws area fills for datasets with fill set.
     /// <para>
     /// Default value is <see langword="null" />.

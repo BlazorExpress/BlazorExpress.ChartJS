@@ -1,0 +1,12 @@
+@code {
+    private async Task InitializeChartAsync()
+    {
+        var options = new BarChartOptions();
+
+        // Sent as options.plugins.canvasBackground: the key is the plugin's id.
+        options.Plugins.Custom = new Dictionary<string, object> { ["canvasBackground"] = new { Color = "#ffffff" } };
+
+        // List the registered name; only this chart uses the plugin.
+        await barChart.InitializeAsync(chartData, options, ["demo.canvasBackground"]);
+    }
+}

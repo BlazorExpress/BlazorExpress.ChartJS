@@ -46,6 +46,10 @@ Then draw your first chart:
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.6.3/chart.umd.js" integrity="sha512-jtLbd68H1LzhQ+/01xi1Eg2HTIPrjMiwU4sLCkW/OMRgItaDQEdRV1kZVpIbJox40oE0/2TgiQ0MSPwktZ1HQA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <!-- Add a reference to chartjs-plugin-datalabels.min.js if your application uses chart components with the data labels feature. -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js" integrity="sha512-JPcRR8yFa8mmCsfrw4TNte1ZvF1e3+1SdGMslZvmrzDYxS69J7J49vkFL8u6u8PlPJK+H3voElBtUCzaXj+6ig==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- Add a reference to chartjs-plugin-zoom.min.js if your charts zoom or pan (Options.Plugins.Zoom). -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/3.0.2/chartjs-plugin-zoom.min.js" integrity="sha512-HkOp0HdQDs+lfdNxd2uW3AfOUEkZKYyiJj5gWWfGdSeAv+1QV2M8guy+SsiQL1vTfjoC/LINw+ANEfSIdz0vnw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- Add a reference to chartjs-plugin-annotation.min.js if your charts draw annotations (Options.Plugins.Annotation). -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.1.0/chartjs-plugin-annotation.min.js" integrity="sha512-8MntMizyPIYkcjoDkYqgrQOuWOZsp92zlZ9d7M2RCG0s1Zua8H215p2PdsxS7qg/4hLrHrdPsZgVZpXheHYT+Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <!-- Add a reference to blazorexpress.chartjs.js. -->
     <script src="_content/BlazorExpress.ChartJS/blazorexpress.chartjs.js"></script>
     ```
@@ -100,12 +104,15 @@ The [getting started guide](https://chartjs.blazorexpress.com/docs/getting-start
 
 ## Supported Tech Stack
 
-| BlazorExpress.ChartJS | .NET | Chart.js | chartjs-plugin-datalabels |
-|:--|:--|:--|:--|
-| 2.0.0+ | 8, 9, 10, 11 | 4.6.3 | 2.2.0 |
-| 1.2.2+ | 8, 9, 10 | 4.4.1 | 2.2.0 |
-| 1.1.0+ | 8 | 4.4.1 | 2.2.0 |
-| 1.0.0 | 8 | 4.0.1 | 2.2.0 |
+| BlazorExpress.ChartJS | .NET | Chart.js | chartjs-plugin-datalabels | chartjs-plugin-zoom | chartjs-plugin-annotation |
+|:--|:--|:--|:--|:--|:--|
+| 2.1.0+ | 8, 9, 10, 11 | 4.6.3 | 2.2.0 | 3.0.2 | 3.1.0 |
+| 2.0.0 | 8, 9, 10, 11 | 4.6.3 | 2.2.0 | – | – |
+| 1.2.2+ | 8, 9, 10 | 4.4.1 | 2.2.0 | – | – |
+| 1.1.0+ | 8 | 4.4.1 | 2.2.0 | – | – |
+| 1.0.0 | 8 | 4.0.1 | 2.2.0 | – | – |
+
+The data labels, zoom and annotation plugins are optional: add a plugin's script tag only if your charts use it. See [Plugins](https://chartjs.blazorexpress.com/docs/plugins).
 
 ## Components
 

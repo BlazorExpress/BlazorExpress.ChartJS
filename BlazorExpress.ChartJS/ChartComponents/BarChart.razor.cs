@@ -199,6 +199,15 @@ public partial class BarChart : ChartComponentBase
         await AddTimeLabelDataAsync(chartData, dataLabel, data, BarChartInterop.AddDatasetsData);
 
     /// <summary>
+    /// Asynchronously gets the zoom level of the chart (chartjs-plugin-zoom <c>getZoomLevel</c>): 1 when not zoomed, above 1 when zoomed in.
+    /// </summary>
+    /// <returns>The zoom level, or 1 when there is no chart (not rendered, disposed, or the circuit is disconnected) or the zoom plugin is not registered.</returns>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously gets the zoom level of the chart: 1 when not zoomed, above 1 when zoomed in.")]
+    [MethodReturnTypeName("Task<double>")]
+    public async Task<double> GetZoomLevelAsync() => await GetZoomLevelCoreAsync();
+
+    /// <summary>
     /// Asynchronously initializes the chart with the specified data and options.
     /// </summary>
     /// <remarks>This method prepares the chart for rendering by invoking the necessary JavaScript functions
@@ -208,7 +217,7 @@ public partial class BarChart : ChartComponentBase
     /// <param name="chartOptions">The options to configure the chart's appearance and behavior.</param>
     /// <param name="plugins">An optional array of plugin identifiers to enhance the chart's functionality.</param>
     /// <returns>A task that represents the asynchronous initialization operation.</returns>
-    /// <exception cref="ArgumentException">An additional axis in <see cref="Scales.AdditionalAxes" /> has an empty ID, or uses the ID <c>x</c> or <c>y</c> while <see cref="Scales.X" /> or <see cref="Scales.Y" /> is set. Thrown before anything is sent to the browser.</exception>
+    /// <exception cref="ArgumentException">An additional axis in <see cref="Scales.AdditionalAxes" /> has an empty ID, or uses the ID <c>x</c> or <c>y</c> while <see cref="Scales.X" /> or <see cref="Scales.Y" /> is set; or a key of <see cref="ChartPlugins.Custom" /> is one a typed plugin property sends, such as <c>tooltip</c>. Thrown before anything is sent to the browser.</exception>
     [AddedVersion("1.0.0")]
     [Description("Asynchronously initializes the chart with the specified data and options.")]
     [MethodReturnTypeName(nameof(Task))]
@@ -223,6 +232,42 @@ public partial class BarChart : ChartComponentBase
             await SafeInvokeVoidAsync(BarChartInterop.Initialize, Id, GetChartType(), data, (BarChartOptions)chartOptions, plugins, DotNetObjectReference, EventOptions);
         }
     }
+
+    /// <summary>
+    /// Asynchronously gets whether the chart is zoomed or panned (chartjs-plugin-zoom <c>isZoomedOrPanned</c>).
+    /// </summary>
+    /// <returns>
+    /// <see langword="true" /> when the chart is zoomed or panned; <see langword="false" /> when it is not, or there is no chart
+    /// (not rendered, disposed, or the circuit is disconnected) or the zoom plugin is not registered.
+    /// </returns>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously gets whether the chart is zoomed or panned.")]
+    [MethodReturnTypeName("Task<bool>")]
+    public async Task<bool> IsZoomedOrPannedAsync() => await IsZoomedOrPannedCoreAsync();
+
+    /// <summary>
+    /// Asynchronously pans the chart by a number of pixels (chartjs-plugin-zoom <c>pan</c>), within the pan limits.
+    /// A positive <paramref name="deltaX" /> moves the view to earlier values on the x axis, as dragging to the right does.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, or the zoom plugin is not registered.</remarks>
+    /// <param name="deltaX">The horizontal distance, in pixels.</param>
+    /// <param name="deltaY">The vertical distance, in pixels. Default is 0.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="deltaX" /> or <paramref name="deltaY" /> is not a finite number.</exception>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously pans the chart by a number of pixels, within the pan limits.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task PanAsync(double deltaX, double deltaY = 0) => await PanCoreAsync(deltaX, deltaY);
+
+    /// <summary>
+    /// Asynchronously resets the zoom and pan of the chart (chartjs-plugin-zoom <c>resetZoom</c>), back to the range of the options the app last sent.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, or the zoom plugin is not registered.</remarks>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously resets the zoom and pan of the chart, back to the range of the options the app last sent.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task ResetZoomAsync() => await ResetZoomCoreAsync();
 
     /// <summary>
     /// Asynchronously updates the chart with the specified data and options.
@@ -247,7 +292,7 @@ public partial class BarChart : ChartComponentBase
     /// <param name="chartOptions">The options to configure the chart's appearance and behavior.</param>
     /// <param name="mode">The Chart.js update mode.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
-    /// <exception cref="ArgumentException">An additional axis in <see cref="Scales.AdditionalAxes" /> has an empty ID, or uses the ID <c>x</c> or <c>y</c> while <see cref="Scales.X" /> or <see cref="Scales.Y" /> is set. Thrown before anything is sent to the browser.</exception>
+    /// <exception cref="ArgumentException">An additional axis in <see cref="Scales.AdditionalAxes" /> has an empty ID, or uses the ID <c>x</c> or <c>y</c> while <see cref="Scales.X" /> or <see cref="Scales.Y" /> is set; or a key of <see cref="ChartPlugins.Custom" /> is one a typed plugin property sends, such as <c>tooltip</c>. Thrown before anything is sent to the browser.</exception>
     [AddedVersion("2.0.0")]
     [Description("Asynchronously updates the chart with the specified data and options, using a Chart.js update mode.")]
     [MethodReturnTypeName(nameof(Task))]
@@ -263,7 +308,117 @@ public partial class BarChart : ChartComponentBase
         }
     }
 
+    /// <summary>
+    /// Asynchronously multiplies the chart's zoom level by a factor (chartjs-plugin-zoom <c>zoom</c>), in the directions of the zoom mode and within the zoom limits.
+    /// A factor of 2 shows half the current range and 0.5 twice the range, so a factor followed by its inverse (1.5, then 1 / 1.5) returns to the same range.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, or the zoom plugin is not registered.</remarks>
+    /// <param name="factor">The zoom factor, above 0.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="factor" /> is 0 or less, or not a finite number.</exception>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously multiplies the zoom level by a factor: 2 shows half the range, 0.5 twice the range.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task ZoomAsync(double factor) => await ZoomCoreAsync(factor);
+
+    /// <summary>
+    /// Asynchronously zooms one scale to a range (chartjs-plugin-zoom <c>zoomScale</c>), for example the last 7 days of a time axis.
+    /// Give numbers, category labels or dates, as the scale holds them; dates follow the wall-clock and instant rule of <see cref="ChartTimeValue" />.
+    /// The scale shows the range as given: like the plugin's <c>zoomScale</c>, it does not apply the zoom limits, which hold for gestures, <c>ZoomAsync</c> and <c>PanAsync</c>.
+    /// </summary>
+    /// <remarks>Does nothing when the chart is not rendered, is disposed, the circuit is disconnected, the zoom plugin is not registered, or the chart has no scale <paramref name="scaleId" />.</remarks>
+    /// <param name="scaleId">The scale id, such as <c>x</c> or <c>y</c>.</param>
+    /// <param name="min">The start of the range.</param>
+    /// <param name="max">The end of the range.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="ArgumentException"><paramref name="scaleId" /> is <see langword="null" />, empty or white space.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="min" /> or <paramref name="max" /> is <see langword="null" />.</exception>
+    [AddedVersion("2.1.0")]
+    [Description("Asynchronously zooms one scale to a range of numbers, category labels or dates.")]
+    [MethodReturnTypeName(nameof(Task))]
+    public async Task ZoomScaleAsync(string scaleId, ChartAxisValue min, ChartAxisValue max) => await ZoomScaleCoreAsync(scaleId, min, max);
+
     #endregion
+
+    #endregion
+
+    #region Properties, Indexers
+
+    internal override EventCallback<ChartAnnotationEventArgs> AnnotationClickCallback => OnAnnotationClick;
+
+    internal override EventCallback<ChartAnnotationEventArgs> AnnotationEnterCallback => OnAnnotationEnter;
+
+    internal override EventCallback<ChartAnnotationEventArgs> AnnotationLeaveCallback => OnAnnotationLeave;
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when an annotation is clicked (chartjs-plugin-annotation <c>click</c>), with the annotation's name.
+    /// A registered <c>Click</c> function in the annotation options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when an annotation is clicked, with the annotation's name.")]
+    [Parameter]
+    public EventCallback<ChartAnnotationEventArgs> OnAnnotationClick { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when the pointer enters an annotation (chartjs-plugin-annotation <c>enter</c>), with the annotation's name.
+    /// A registered <c>Enter</c> function in the annotation options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when the pointer enters an annotation, with the annotation's name.")]
+    [Parameter]
+    public EventCallback<ChartAnnotationEventArgs> OnAnnotationEnter { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when the pointer leaves an annotation (chartjs-plugin-annotation <c>leave</c>), with the annotation's name.
+    /// A registered <c>Leave</c> function in the annotation options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when the pointer leaves an annotation, with the annotation's name.")]
+    [Parameter]
+    public EventCallback<ChartAnnotationEventArgs> OnAnnotationLeave { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when a pan of the chart finishes (chartjs-plugin-zoom <c>onPanComplete</c>), by dragging or by <see cref="PanAsync" />,
+    /// with the visible range of every scale. A registered <c>OnPanComplete</c> function in the zoom options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when the user finishes panning the chart, with the visible range of every scale.")]
+    [Parameter]
+    public EventCallback<ChartZoomEventArgs> OnPanComplete { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback that is invoked when a zoom of the chart finishes (chartjs-plugin-zoom <c>onZoomComplete</c>): after a wheel, drag or pinch zoom,
+    /// and after <see cref="ZoomAsync" />, <see cref="ZoomScaleAsync" /> and <see cref="ResetZoomAsync" />, with the visible range of every scale.
+    /// A registered <c>OnZoomComplete</c> function in the zoom options still runs.
+    /// <para>
+    /// Default value is <see langword="null" />.
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the callback that is invoked when a zoom of the chart finishes, with the visible range of every scale.")]
+    [Parameter]
+    public EventCallback<ChartZoomEventArgs> OnZoomComplete { get; set; }
+
+    internal override EventCallback<ChartZoomEventArgs> PanCompleteCallback => OnPanComplete;
+
+    internal override EventCallback<ChartZoomEventArgs> ZoomCompleteCallback => OnZoomComplete;
 
     #endregion
 }

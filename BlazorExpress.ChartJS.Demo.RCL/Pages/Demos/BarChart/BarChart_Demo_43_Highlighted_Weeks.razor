@@ -1,0 +1,59 @@
+<BarChart role="img" aria-label="Bar chart: weekly online sales in thousand US dollars, weeks 40 to 52 of 2026, with weeks 48 and 49, Black Friday and Cyber Monday, highlighted" @ref="barChart" Width="600" />
+
+@code {
+    private BarChart barChart = default!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var weeks = Enumerable.Range(40, 13).Select(week => $"W{week}").ToList();
+            List<double?> sales = [212, 205, 219, 226, 231, 240, 252, 268, 412, 386, 301, 334, 278];
+
+            var chartData = new ChartData
+            {
+                Labels = weeks,
+                Datasets = [new BarChartDataset { Label = "Online sales ($k)", Data = sales, BackgroundColor = ["#0072b2"], BorderColor = ["#0072b2"] }],
+            };
+
+            var options = new BarChartOptions { Responsive = true };
+            options.Plugins.Legend.Display = false;
+            options.Scales.Y!.Title = new ChartAxesTitle { Display = true, Text = "Sales ($k)", Color = null };
+
+            // On a category axis a number is the label's index, and a label's bar is centred on it. Going half a step either side
+            // makes the box cover the whole width of weeks 48 and 49. Needs the chartjs-plugin-annotation script tag after Chart.js.
+            var first = weeks.IndexOf("W48");
+            var last = weeks.IndexOf("W49");
+            options.Plugins.Annotation = new ChartPluginsAnnotation
+            {
+                Annotations = new()
+                {
+                    ["blackFriday"] = new ChartBoxAnnotation
+                    {
+                        XMin = first - 0.5,
+                        XMax = last + 0.5,
+                        BackgroundColor = "rgba(213, 94, 0, 0.15)",
+                        BorderColor = "#d55e00",
+                        BorderWidth = 1,
+                        DrawTime = ChartDrawTime.BeforeDatasetsDraw,
+                        Label = new ChartAnnotationLabel
+                        {
+                            Display = true,
+                            Content = ["Black Friday", "Cyber Monday"],
+                            Position = "start",
+                            Color = "#ffffff",
+                            BackgroundColor = "#a63f00",
+                            BorderRadius = 4,
+                            Padding = 4,
+                            Font = new ChartAnnotationFont { Size = 12 },
+                        },
+                    },
+                },
+            };
+
+            await barChart.InitializeAsync(chartData, options);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+}

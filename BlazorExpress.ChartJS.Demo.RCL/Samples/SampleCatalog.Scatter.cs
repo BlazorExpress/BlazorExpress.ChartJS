@@ -322,6 +322,20 @@ public static partial class SampleCatalog
                 ChartJsSampleUrl = null,
                 ApiLinks = [Api("ScatterChartDataset", "scatterchart-dataset-properties"), Api("ScatterChartOptions", "scatterchart-options-properties"), Api("Scales", "scales-properties"), Api("ChartTimePoint", "chart-time-point-properties"), Api("ChartAxes", "chart-axes-properties"), Api("ChartAxesTime", "chart-axes-time-properties"), Api("ChartAxesTimeDisplayFormats", "chart-axes-time-display-formats-properties"), Api("ChartAxesTitle", "chart-axes-title-properties"), Api("ScatterChart parameters", "parameters")],
             },
+            new()
+            {
+                ChartKey = ChartKey,
+                Slug = "drag-to-zoom",
+                Title = "Drag to zoom",
+                Description = "Sale price against floor area for 120 homes: drag a rectangle to zoom both axes, Ctrl-drag to pan, with zoom buttons and limits.",
+                UseWhen = "a dense scatter chart needs a closer look at one region, chosen with the mouse or with buttons.",
+                Category = SampleCategory.Plugins,
+                Tags = ["scatter", "zoom", "pan"],
+                DemoTypes = [typeof(ScatterChart_Demo_22_Drag_To_Zoom)],
+                IsNewIn210 = true,
+                ChartJsSampleUrl = null,
+                ApiLinks = [Api("ChartPluginsZoom", "chart-plugins-zoom-properties"), Api("ChartPluginsZoomZoom", "chart-plugins-zoom-zoom-properties"), Api("ChartPluginsZoomDrag", "chart-plugins-zoom-drag-properties"), Api("ChartPluginsZoomPan", "chart-plugins-zoom-pan-properties"), Api("ChartPluginsZoomLimit", "chart-plugins-zoom-limit-properties"), Api("ScatterChart methods", "methods"), Api("ScatterChart events", "events")],
+            },
         ];
     }
 

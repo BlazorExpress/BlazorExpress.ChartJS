@@ -13,7 +13,7 @@
 
     <DocsLink Href="@DemoRouteConstants.Docs_DoughnutChart" />
 
-    <Prerequisites PageUrl="@pageUrl" />
+    <Prerequisites PageUrl="@pageUrl" Annotation="true" />
 </SamplePageHeader>
 
 @* Each SampleSection renders only on its own sample page, /demos/<chart>/<slug>. *@
@@ -356,6 +356,23 @@
     </Block>
     <CodeChunk Class="mb-3" LanguageCode="LanguageCode.JavaScript" FilePath="~\Pages\Demos\DoughnutChart\DoughnutChart_Demo_20_Radial_Gradient_Snippet.js" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
     <Demo Type="typeof(DoughnutChart_Demo_20_Radial_Gradient)" Tabs="true" />
+</SampleSection>
+
+<SampleSection Slug="total-in-the-centre">
+    <Block>
+        A cloud storage page shows what fills the user's space, with the total used written in the hole. The doughnut label annotation sizes its lines to fit the hole and redraws with the chart.
+        <br /><br />
+        <strong>How to use:</strong>
+        <div class="content">
+            <ol>
+                <li>Add the chartjs-plugin-annotation script tag after Chart.js. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</li>
+                <li>Set <code>Options.Plugins.Annotation = new DoughnutChartPluginsAnnotation { Annotations = new() { ["total"] = new ChartDoughnutLabelAnnotation { Content = ["142 GB", "of 200 GB used"] } } }</code>. Each <code>Content</code> entry is one line.</li>
+                <li>Give each line its own <code>Font</code> and <code>Color</code>, in the same order as <code>Content</code>.</li>
+                <li>Set <code>BackgroundColor</code> to fill the hole, so the text keeps its contrast in light and dark themes.</li>
+            </ol>
+        </div>
+    </Block>
+    <Demo Type="typeof(DoughnutChart_Demo_21_Total_In_The_Centre)" Tabs="true" />
 </SampleSection>
 </CascadingValue>
 

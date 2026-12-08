@@ -87,7 +87,7 @@
                     <CodeChunk Class="mt-3" LanguageCode="LanguageCode.Text" FilePath="~\Pages\Docs\GettingStarted\net8\01_A_Manual_Install_02_Add_Package_Reference_Snippet.razor" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
                 </li>
                 <li>
-                    <b>Add the scripts</b> at the end of the <code>body</code>, in this order: Chart.js, the data labels plugin (only if you use data labels), then <code>blazorexpress.chartjs.js</code>.
+                    <b>Add the scripts</b> at the end of the <code>body</code>, in this order: Chart.js, then the plugins your charts use (data labels, zoom and pan, annotations; each is optional), then <code>blazorexpress.chartjs.js</code>. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a> for what each plugin adds.
                     Put them in <code>wwwroot/index.html</code> after <code>_framework/blazor.webassembly.js</code> for Blazor WebAssembly,
                     or in <code>Components/App.razor</code> after <code>_framework/blazor.web.js</code> for a Blazor Web App.
                     <CodeChunk Class="mt-3" LanguageCode="LanguageCode.HTML" FilePath="~\Pages\Docs\GettingStarted\net8\01_A_Manual_Install_03_Snippet.html" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
@@ -141,6 +141,7 @@
     <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Supported tech stack" PageUrl="@pageUrl" Link="supported-tech-stack">
         <Block>
             <p>Pick the top row for new projects. Older rows are kept for teams upgrading from earlier releases.</p>
+            <p>The data labels, zoom and annotation plugins are optional: add a plugin's script tag only if your charts use it. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</p>
             <div class="table-container">
                 <table class="table is-bordered is-striped is-fullwidth">
                     <thead>
@@ -149,32 +150,50 @@
                             <th>.NET</th>
                             <th>Chart.js</th>
                             <th>chartjs-plugin-datalabels</th>
+                            <th>chartjs-plugin-zoom</th>
+                            <th>chartjs-plugin-annotation</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td>2.0.0+</td>
+                            <td>2.1.0+</td>
                             <td>8, 9, 10, 11</td>
                             <td>4.6.3</td>
                             <td>2.2.0</td>
+                            <td>3.0.2</td>
+                            <td>3.1.0</td>
+                        </tr>
+                        <tr>
+                            <td>2.0.0</td>
+                            <td>8, 9, 10, 11</td>
+                            <td>4.6.3</td>
+                            <td>2.2.0</td>
+                            <td>–</td>
+                            <td>–</td>
                         </tr>
                         <tr>
                             <td>1.2.2+</td>
                             <td>8, 9, 10</td>
                             <td>4.4.1</td>
                             <td>2.2.0</td>
+                            <td>–</td>
+                            <td>–</td>
                         </tr>
                         <tr>
                             <td>1.1.0+</td>
                             <td>8</td>
                             <td>4.4.1</td>
                             <td>2.2.0</td>
+                            <td>–</td>
+                            <td>–</td>
                         </tr>
                         <tr>
                             <td>1.0.0</td>
                             <td>8</td>
                             <td>4.0.1</td>
                             <td>2.2.0</td>
+                            <td>–</td>
+                            <td>–</td>
                         </tr>
                     </tbody>
                 </table>

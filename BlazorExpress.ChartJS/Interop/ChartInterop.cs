@@ -53,6 +53,13 @@ public class ChartInterop
     public const string GetVisibleDatasetCount = Prefix + "getVisibleDatasetCount";
 
     /// <summary>
+    /// JavaScript function that reads the zoom level of a chart that uses chartjs-plugin-zoom.
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [Description("JavaScript function that reads the zoom level of a chart that uses chartjs-plugin-zoom.")]
+    public const string GetZoomLevel = Prefix + "getZoomLevel";
+
+    /// <summary>
     /// JavaScript function that hides a dataset or one data item.
     /// </summary>
     [AddedVersion("2.0.0")]
@@ -67,6 +74,20 @@ public class ChartInterop
     [AddedVersion("2.0.0")]
     [Description("JavaScript function that reads whether a dataset is visible.")]
     public const string IsDatasetVisible = Prefix + "isDatasetVisible";
+
+    /// <summary>
+    /// JavaScript function that reads whether a chart that uses chartjs-plugin-zoom is zoomed or panned.
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [Description("JavaScript function that reads whether a chart that uses chartjs-plugin-zoom is zoomed or panned.")]
+    public const string IsZoomedOrPanned = Prefix + "isZoomedOrPanned";
+
+    /// <summary>
+    /// JavaScript function that pans a chart that uses chartjs-plugin-zoom by a number of pixels.
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [Description("JavaScript function that pans a chart that uses chartjs-plugin-zoom by a number of pixels.")]
+    public const string Pan = Prefix + "pan";
 
     private const string Prefix = "window.blazorexpress.chartjs.";
 
@@ -83,6 +104,13 @@ public class ChartInterop
     [AddedVersion("2.0.0")]
     [Description("JavaScript function that resets the chart to its state before the initial animation.")]
     public const string Reset = Prefix + "reset";
+
+    /// <summary>
+    /// JavaScript function that resets the zoom and pan of a chart that uses chartjs-plugin-zoom.
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [Description("JavaScript function that resets the zoom and pan of a chart that uses chartjs-plugin-zoom.")]
+    public const string ResetZoom = Prefix + "resetZoom";
 
     public const string Resize = Prefix + "resize";
 
@@ -136,6 +164,20 @@ public class ChartInterop
     public const string ToggleDataVisibility = Prefix + "toggleDataVisibility";
 
     public const string Update = Prefix + "update";
+
+    /// <summary>
+    /// JavaScript function that zooms a chart that uses chartjs-plugin-zoom by a factor.
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [Description("JavaScript function that zooms a chart that uses chartjs-plugin-zoom by a factor.")]
+    public const string Zoom = Prefix + "zoom";
+
+    /// <summary>
+    /// JavaScript function that zooms one scale of a chart that uses chartjs-plugin-zoom to a range.
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [Description("JavaScript function that zooms one scale of a chart that uses chartjs-plugin-zoom to a range.")]
+    public const string ZoomScale = Prefix + "zoomScale";
 
     #endregion
 }

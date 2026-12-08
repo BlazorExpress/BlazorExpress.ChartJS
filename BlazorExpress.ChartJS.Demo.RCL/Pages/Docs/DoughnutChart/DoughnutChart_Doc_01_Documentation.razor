@@ -13,12 +13,24 @@
 
 <Image Src="@imageUrl" class="img-fluid" alt="Doughnut chart: revenue by sales channel, one ring per year, with data labels" />
 
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="Plugin scripts" PageUrl="@pageUrl" Link="plugin-scripts">
+    <Block>
+        Annotations (<code>Plugins.Annotation</code>, such as the total in the centre, and <code>OnAnnotationClick</code>, <code>OnAnnotationEnter</code> and <code>OnAnnotationLeave</code>) need chartjs-plugin-annotation 3.1.0.
+        Add its script tag after Chart.js and before <code>blazorexpress.chartjs.js</code>; without it the chart still draws and the browser console names the missing script.
+        See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a> for the script tags and examples.
+    </Block>
+</DemoSection>
+
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Parameters" PageUrl="@pageUrl" Link="parameters">
     <DocxTable TItem="DoughnutChart" DocType="DocType.Parameters" />
 </DemoSection>
 
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Methods" PageUrl="@pageUrl" Link="methods">
     <DocxTable TItem="DoughnutChart" DocType="DocType.Methods" />
+</DemoSection>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="Events" PageUrl="@pageUrl" Link="events">
+    <DocxTable TItem="DoughnutChart" DocType="DocType.Events" />
 </DemoSection>
 
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Common Parameters" PageUrl="@pageUrl" Link="common-parameters">
@@ -32,7 +44,7 @@
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Common Methods" PageUrl="@pageUrl" Link="common-methods">
     <Block>
         Every chart inherits these methods from <code>ChartComponentBase</code>. The chart's own versions of <code>AddDataAsync</code>, <code>AddDatasetAsync</code>, <code>InitializeAsync</code> and <code>UpdateAsync</code> are listed under <strong>Methods</strong> above.
-        <code>HandleClickAsync</code>, <code>HandleHoverAsync</code> and <code>HandleLegendClickAsync</code> are called by the browser to raise <code>OnClick</code>, <code>OnHover</code> and <code>OnLegendClick</code>; you don't call them yourself.
+        The <code>Handle...Async</code> methods, such as <code>HandleClickAsync</code>, <code>HandleZoomCompleteAsync</code> and <code>HandleAnnotationClickAsync</code>, are called by the browser to raise the matching event (<code>OnClick</code>, <code>OnZoomComplete</code>, <code>OnAnnotationClick</code> and the others); you don't call them yourself.
     </Block>
     <DocxTable TItem="ChartComponentBase" DocType="DocType.Methods" />
 </DemoSection>
@@ -179,6 +191,30 @@
 
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="ChartClickEventArgs Properties" PageUrl="@pageUrl" Link="chart-click-event-args-properties">
     <DocxTable TItem="ChartClickEventArgs" DocType="DocType.Properties" />
+</DemoSection>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="DoughnutChartPluginsAnnotation Properties" PageUrl="@pageUrl" Link="doughnutchart-plugins-annotation-properties">
+    <DocxTable TItem="DoughnutChartPluginsAnnotation" DocType="DocType.Properties" />
+</DemoSection>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="ChartDoughnutLabelAnnotation Properties" PageUrl="@pageUrl" Link="chart-doughnut-label-annotation-properties">
+    <DocxTable TItem="ChartDoughnutLabelAnnotation" DocType="DocType.Properties" />
+</DemoSection>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="ChartAnnotationFont Properties" PageUrl="@pageUrl" Link="chart-annotation-font-properties">
+    <DocxTable TItem="ChartAnnotationFont" DocType="DocType.Properties" />
+</DemoSection>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="ChartPluginsAnnotationCommon Properties" PageUrl="@pageUrl" Link="chart-plugins-annotation-common-properties">
+    <DocxTable TItem="ChartPluginsAnnotationCommon" DocType="DocType.Properties" />
+</DemoSection>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="ChartPluginsAnnotationInteraction Properties" PageUrl="@pageUrl" Link="chart-plugins-annotation-interaction-properties">
+    <DocxTable TItem="ChartPluginsAnnotationInteraction" DocType="DocType.Properties" />
+</DemoSection>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="ChartAnnotationEventArgs Properties" PageUrl="@pageUrl" Link="chart-annotation-event-args-properties">
+    <DocxTable TItem="ChartAnnotationEventArgs" DocType="DocType.Properties" />
 </DemoSection>
 
 @code {

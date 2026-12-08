@@ -10,16 +10,23 @@ public sealed class SampleInfo
     /// <summary>The gallery tag that stands for <see cref="IsNewIn200" />. It is not listed in <see cref="Tags" />.</summary>
     public const string NewIn200Tag = "new in 2.0.0";
 
+    /// <summary>The gallery tag that stands for <see cref="IsNewIn210" />. It is not listed in <see cref="Tags" />.</summary>
+    public const string NewIn210Tag = "new in 2.1.0";
+
     #endregion
 
     #region Methods
 
     #region Public Methods
 
-    /// <summary>Whether the sample carries the tag, counting <see cref="NewIn200Tag" /> for a sample that is new in 2.0.0.</summary>
+    /// <summary>
+    /// Whether the sample carries the tag, counting <see cref="NewIn200Tag" /> for a sample that is new in 2.0.0
+    /// and <see cref="NewIn210Tag" /> for a sample that is new in 2.1.0.
+    /// </summary>
     public bool HasTag(string tag) =>
         Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)
-        || (IsNewIn200 && string.Equals(tag, NewIn200Tag, StringComparison.OrdinalIgnoreCase));
+        || (IsNewIn200 && string.Equals(tag, NewIn200Tag, StringComparison.OrdinalIgnoreCase))
+        || (IsNewIn210 && string.Equals(tag, NewIn210Tag, StringComparison.OrdinalIgnoreCase));
 
     #endregion
 
@@ -50,6 +57,9 @@ public sealed class SampleInfo
     public bool HasPlayground { get; init; }
 
     public bool IsNewIn200 { get; init; }
+
+    /// <summary>Whether the sample is new in 2.1.0 (work item 26120801: zoom, annotation and plugin samples).</summary>
+    public bool IsNewIn210 { get; init; }
 
     /// <summary>The URL segment of the sample. It is also the anchor the section had on the chart page before 2.0.0.</summary>
     public required string Slug { get; init; }

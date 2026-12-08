@@ -11,7 +11,7 @@ public class ModelMetadataTests
 {
     #region Fields and Constants
 
-    private static readonly string[] releasedVersions = ["1.0.0", "1.1.0", "1.2.0", "1.2.1", "1.2.2", "1.2.3", "1.2.4", "2.0.0"];
+    private static readonly string[] releasedVersions = ["1.0.0", "1.1.0", "1.2.0", "1.2.1", "1.2.2", "1.2.3", "1.2.4", "2.0.0", "2.1.0"];
 
     private static readonly Type[] newTypes =
     [
@@ -23,6 +23,18 @@ public class ModelMetadataTests
         typeof(ChartRadialAxes), typeof(RadarChartDataLabels), typeof(RadarChartDataLabelsFont), typeof(RadarChartPlugins), typeof(RadialScales),
         // New in 26110205
         typeof(ChartLineSegment), typeof(ChartNumberFormat), typeof(ChartPluginsTooltipCallbacks)
+    ];
+
+    private static readonly Type[] newTypes210 =
+    [
+        // New in 26120801
+        typeof(ChartPluginsZoom), typeof(ChartPluginsZoomDrag), typeof(ChartPluginsZoomLimit), typeof(ChartPluginsZoomPan),
+        typeof(ChartPluginsZoomPinch), typeof(ChartPluginsZoomWheel), typeof(ChartPluginsZoomZoom), typeof(ChartZoomLimitValue),
+        typeof(ChartPluginsAnnotation), typeof(ChartPluginsAnnotationCommon), typeof(ChartPluginsAnnotationInteraction), typeof(DoughnutChartPluginsAnnotation),
+        typeof(ChartAnnotation), typeof(ChartAnnotationArrowHeads), typeof(ChartAnnotationCallout), typeof(ChartAnnotationFont), typeof(ChartAnnotationLabel),
+        typeof(ChartAxisValue), typeof(ChartBoxAnnotation), typeof(ChartDoughnutLabelAnnotation), typeof(ChartEllipseAnnotation),
+        typeof(ChartLabelAnnotation), typeof(ChartLineAnnotation), typeof(ChartPointAnnotation), typeof(ChartPolygonAnnotation),
+        typeof(ChartScaleRange), typeof(ChartZoomEventArgs), typeof(ChartAnnotationEventArgs)
     ];
 
     private static readonly Type[] touchedTypes =
@@ -48,7 +60,8 @@ public class ModelMetadataTests
         typeof(ChartData), typeof(BubbleChartDataset), typeof(BubbleChartDatasetData), typeof(LineChartDatasetData), typeof(ScatterChartDatasetData),
         // Touched by 26110205
         typeof(ChartDatasetDataLabels),
-        .. newTypes
+        .. newTypes,
+        .. newTypes210
     ];
 
     #endregion
@@ -61,7 +74,41 @@ public class ModelMetadataTests
     [MemberData(nameof(NewTypeNames))]
     public void NewTypes_AreAddedIn130(string typeName)
     {
-        var wrong = PublicProperties(Find(typeName)).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.0.0").Select(p => p.Name);
+        // Only the plugin members added in 2.1.0 (such as BubbleChartPlugins.Zoom) carry that release instead.
+        var wrong = PublicProperties(Find(typeName))
+            .Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version is not { } version
+                || (version != "2.0.0" && !(version == "2.1.0" && IsPluginMemberAddedIn210(p))))
+            .Select(p => p.Name);
+
+        Assert.Empty(wrong);
+    }
+
+    // Zoom, Annotation and Custom are new in 2.1.0 on every plugins class that has them, 2.0.0 types included.
+    [Theory]
+    [InlineData(typeof(ChartPlugins))]
+    [InlineData(typeof(BarChartPlugins))]
+    [InlineData(typeof(BubbleChartPlugins))]
+    [InlineData(typeof(DoughnutChartPlugins))]
+    [InlineData(typeof(LineChartPlugins))]
+    [InlineData(typeof(PieChartPlugins))]
+    [InlineData(typeof(PolarAreaChartPlugins))]
+    [InlineData(typeof(RadarChartPlugins))]
+    [InlineData(typeof(ScatterChartPlugins))]
+    public void PluginMembers_AreAddedIn210(Type pluginsType)
+    {
+        var wrong = PublicProperties(pluginsType)
+            .Where(IsPluginMemberAddedIn210)
+            .Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.1.0")
+            .Select(p => p.Name);
+
+        Assert.Empty(wrong);
+    }
+
+    [Theory]
+    [MemberData(nameof(NewTypeNames210))]
+    public void NewTypes_AreAddedIn210(string typeName)
+    {
+        var wrong = PublicProperties(Find(typeName)).Where(p => p.GetCustomAttribute<AddedVersionAttribute>()?.Version != "2.1.0").Select(p => p.Name);
 
         Assert.Empty(wrong);
     }
@@ -85,6 +132,9 @@ public class ModelMetadataTests
 
     private static Type Find(string typeName) => touchedTypes.Single(t => t.Name == typeName);
 
+    private static bool IsPluginMemberAddedIn210(PropertyInfo property) =>
+        typeof(ChartPlugins).IsAssignableFrom(property.DeclaringType) && property.Name is "Annotation" or "Custom" or "Zoom";
+
     private static IEnumerable<PropertyInfo> PublicProperties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
 
@@ -95,6 +145,8 @@ public class ModelMetadataTests
     #region Properties, Indexers
 
     public static TheoryData<string> NewTypeNames => new(newTypes.Select(t => t.Name));
+
+    public static TheoryData<string> NewTypeNames210 => new(newTypes210.Select(t => t.Name));
 
     public static TheoryData<string> TouchedTypeNames => new(touchedTypes.Select(t => t.Name).Distinct());
 

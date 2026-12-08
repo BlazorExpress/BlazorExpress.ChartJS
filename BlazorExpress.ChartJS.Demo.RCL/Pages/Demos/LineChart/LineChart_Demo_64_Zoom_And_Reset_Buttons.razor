@@ -1,0 +1,82 @@
+<LineChart role="img" aria-label="Line chart: daily website visits over 90 days, April to June 2026, zoomable along the date axis" @ref="lineChart" Width="600" OnZoomComplete="OnRangeChanged" OnPanComplete="OnRangeChanged" />
+
+<div class="buttons mt-3 mb-2">
+    <button type="button" class="button is-small" @onclick="ZoomInAsync">Zoom in</button>
+    <button type="button" class="button is-small" @onclick="ZoomOutAsync">Zoom out</button>
+    <button type="button" class="button is-small" @onclick="ResetAsync">Reset zoom</button>
+</div>
+
+<p class="mb-0" aria-live="polite">Showing @rangeText</p>
+
+@code {
+    private static readonly DateOnly FirstDay = new(2026, 4, 2);
+    private const int Days = 90;
+
+    private LineChart lineChart = default!;
+    private LineChartOptions options = default!;
+    private ChartData chartData = default!;
+    private string rangeText = FullRangeText;
+
+    private static string FullRangeText => $"{FirstDay:dd MMM} to {FirstDay.AddDays(Days - 1):dd MMM} (all 90 days)";
+
+    protected override void OnInitialized()
+    {
+        // Visits per day: a slow rise, lower at weekends.
+        var visits = Enumerable.Range(0, Days)
+            .Select(day => (double?)Math.Round(2400 + day * 9 + (FirstDay.AddDays(day).DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? -650 : 120) + 180 * Math.Sin(day / 4.0)))
+            .ToList();
+
+        chartData = new ChartData
+        {
+            TimeLabels = Enumerable.Range(0, Days).Select(day => (ChartTimeValue)FirstDay.AddDays(day)).ToList(),
+            Datasets = [new LineChartDataset { Label = "Visits", Data = visits, BorderColor = "#0072b2", BackgroundColor = "#0072b2", PointRadius = [0], BorderWidth = 2 }],
+        };
+
+        options = new LineChartOptions { Responsive = true, Interaction = new Interaction { Mode = InteractionMode.Index, Intersect = false } };
+        options.Scales.X = new ChartAxes
+        {
+            Type = ChartAxesType.Time,
+            Time = new ChartAxesTime { Unit = ChartTimeUnit.Day, DisplayFormats = new ChartAxesTimeDisplayFormats { Day = "dd MMM" }, TooltipFormat = "dddd, dd MMM" },
+        };
+
+        // Ctrl + wheel and pinch zoom along the x-axis, drag to pan. Zoom stays inside the data and never below 7 days.
+        // Needs the chartjs-plugin-zoom script tag after Chart.js.
+        options.Plugins.Zoom = new ChartPluginsZoom
+        {
+            Zoom = new ChartPluginsZoomZoom
+            {
+                Mode = ChartZoomMode.X,
+                Wheel = new ChartPluginsZoomWheel { Enabled = true, ModifierKey = ChartModifierKey.Ctrl },
+                Pinch = new ChartPluginsZoomPinch { Enabled = true },
+            },
+            Pan = new ChartPluginsZoomPan { Enabled = true, Mode = ChartZoomMode.X },
+            Limits = new()
+            {
+                ["x"] = new ChartPluginsZoomLimit { Min = ChartZoomLimitValue.Original, Max = ChartZoomLimitValue.Original, MinRange = TimeSpan.FromDays(7).TotalMilliseconds },
+            },
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await lineChart.InitializeAsync(chartData, options);
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    // The buttons call the same zoom the wheel and pinch do, so the chart can be zoomed from the keyboard.
+    private Task ZoomInAsync() => lineChart.ZoomAsync(1.5);
+
+    private Task ZoomOutAsync() => lineChart.ZoomAsync(1 / 1.5);
+
+    private Task ResetAsync() => lineChart.ResetZoomAsync();
+
+    private void OnRangeChanged(ChartZoomEventArgs args)
+    {
+        var x = args.Scales["x"];
+        rangeText = args.ZoomLevel <= 1.001
+            ? FullRangeText
+            : $"{x.MinTime:dd MMM} to {x.MaxTime:dd MMM} ({args.ZoomLevel:0.#}× zoom)";
+    }
+}

@@ -36,6 +36,7 @@
                     <b>Add JS references:</b>
                     <Block>Insert the following references into the body section of the <code>wwwroot/index.html</code> file, immediately after the <code>_framework/blazor.webassembly.js</code> reference (in .NET 10 and later templates it is written <code>_framework/blazor.webassembly#[.{fingerprint}].js</code>):</Block>
                     <CodeChunk Class="mt-3" LanguageCode="LanguageCode.HTML" FilePath="~\Pages\Docs\GettingStarted\net8\01_A_Manual_Install_03_Snippet.html" ProjectRootClassType="DemoAppConstants.ProjectRootClassType" />
+                    <Block>The data labels (chartjs-plugin-datalabels 2.2.0), zoom and pan (chartjs-plugin-zoom 3.0.2) and annotation (chartjs-plugin-annotation 3.1.0) script tags are optional: keep a plugin's tag only if your charts use it, between Chart.js and <code>blazorexpress.chartjs.js</code>. Zoom and pan need it for <code>Plugins.Zoom</code> and the zoom methods, annotations for <code>Plugins.Annotation</code>. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.</Block>
                 </li>
                 <li>
                     <b>Add the namespace:</b>
@@ -61,6 +62,7 @@
         <Block>
             <ul>
                 <li>Ensure all JS references are correct in <code>index.html</code>.</li>
+                <li>If a chart does not zoom, pan or draw its annotations, check the browser console: the library warns once when a chart sets <code>Plugins.Zoom</code> or <code>Plugins.Annotation</code> and that plugin's script is not loaded. See <a href="@(DemoRouteConstants.Docs_Plugins)#script-tags">Plugins: script tags</a>.</li>
                 <li>Restart the development server after making changes to static files.</li>
                 <li>Check the browser console for errors if components do not render as expected.</li>
             </ul>

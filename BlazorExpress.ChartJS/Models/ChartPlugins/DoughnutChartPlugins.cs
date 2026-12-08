@@ -8,6 +8,19 @@ public class DoughnutChartPlugins : ChartPlugins
     #region Properties, Indexers
 
     /// <summary>
+    /// Gets or sets the options of the chartjs-plugin-annotation plugin, sent as <c>options.plugins.annotation</c>: doughnut label annotations only. Add the plugin's script after Chart.js.
+    /// <para>
+    /// Default value is <see langword="null" /> (nothing is sent; no annotations are drawn).
+    /// </para>
+    /// </summary>
+    [AddedVersion("2.1.0")]
+    [DefaultValue(null)]
+    [Description("Gets or sets the options of the chartjs-plugin-annotation plugin, sent as options.plugins.annotation: doughnut label annotations only. Add the plugin's script after Chart.js.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [ParameterTypeName("DoughnutChartPluginsAnnotation?")]
+    public DoughnutChartPluginsAnnotation? Annotation { get; set; }
+
+    /// <summary>
     /// Gets or sets the default options of the chartjs-plugin-datalabels plugin, used when it is registered.
     /// <para>
     /// Default value is a new <see cref="DoughnutChartDataLabels" /> instance.

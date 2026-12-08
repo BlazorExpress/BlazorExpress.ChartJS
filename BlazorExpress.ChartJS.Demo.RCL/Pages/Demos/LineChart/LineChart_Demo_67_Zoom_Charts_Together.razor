@@ -1,0 +1,91 @@
+<LineChart role="img" aria-label="Line chart: server CPU use in percent over 24 hours, every 15 minutes; zooms together with the memory chart below" @ref="cpuChart" Width="600" Height="220" OnZoomComplete="args => SyncAsync(memoryChart, args)" OnPanComplete="args => SyncAsync(memoryChart, args)" />
+
+<div class="mt-3">
+    <LineChart role="img" aria-label="Line chart: server memory use in percent over 24 hours, every 15 minutes; zooms together with the CPU chart above" @ref="memoryChart" Width="600" Height="220" OnZoomComplete="args => SyncAsync(cpuChart, args)" OnPanComplete="args => SyncAsync(cpuChart, args)" />
+</div>
+
+<div class="buttons mt-3 mb-0">
+    <button type="button" class="button is-small" @onclick="() => cpuChart.ZoomAsync(1.5)">Zoom in</button>
+    <button type="button" class="button is-small" @onclick="() => cpuChart.ZoomAsync(1 / 1.5)">Zoom out</button>
+    <button type="button" class="button is-small" @onclick="ResetAsync">Reset zoom</button>
+</div>
+
+@code {
+    private static readonly DateTime Start = new(2026, 6, 15, 0, 0, 0);
+
+    private LineChart cpuChart = default!;
+    private LineChart memoryChart = default!;
+    private ChartData cpuData = default!;
+    private ChartData memoryData = default!;
+    private (DateTime Min, DateTime Max)? lastRange;
+
+    protected override void OnInitialized()
+    {
+        var times = Enumerable.Range(0, 96).Select(i => (ChartTimeValue)Start.AddMinutes(15 * i)).ToList();
+
+        // A batch job at 02:00 and a traffic peak at 13:00 push both up.
+        var cpu = Enumerable.Range(0, 96).Select(i => (double?)Math.Round(Math.Clamp(22 + 9 * Math.Sin(i / 7.0) + Peak(i, 8, 45) + Peak(i, 52, 38), 0, 100), 1)).ToList();
+        var memory = Enumerable.Range(0, 96).Select(i => (double?)Math.Round(Math.Clamp(48 + 0.08 * i + Peak(i, 9, 20) + Peak(i, 53, 24), 0, 100), 1)).ToList();
+
+        cpuData = new ChartData { TimeLabels = times, Datasets = [new LineChartDataset { Label = "CPU (%)", Data = cpu, BorderColor = "#0072b2", BackgroundColor = "#0072b2", PointRadius = [0], BorderWidth = 2 }] };
+        memoryData = new ChartData { TimeLabels = times, Datasets = [new LineChartDataset { Label = "Memory (%)", Data = memory, BorderColor = "#d55e00", BackgroundColor = "#d55e00", PointRadius = [0], BorderWidth = 2, BorderDash = [6, 3] }] };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await cpuChart.InitializeAsync(cpuData, CreateOptions());
+            await memoryChart.InitializeAsync(memoryData, CreateOptions());
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    private static double Peak(int i, int at, double height) => height * Math.Exp(-Math.Pow(i - at, 2) / 8.0);
+
+    // Both charts get the same options: a time axis, Ctrl + wheel, pinch and drag-to-pan along x, inside the data.
+    // Needs the chartjs-plugin-zoom script tag after Chart.js.
+    private static LineChartOptions CreateOptions()
+    {
+        var options = new LineChartOptions { Responsive = true, Interaction = new Interaction { Mode = InteractionMode.Index, Intersect = false } };
+        options.Scales.X = new ChartAxes
+        {
+            Type = ChartAxesType.Time,
+            Time = new ChartAxesTime { Unit = ChartTimeUnit.Hour, DisplayFormats = new ChartAxesTimeDisplayFormats { Hour = "HH:mm" }, TooltipFormat = "HH:mm" },
+        };
+        options.Scales.Y = new ChartAxes { Min = 0, Max = 100 };
+        options.Plugins.Zoom = new ChartPluginsZoom
+        {
+            Zoom = new ChartPluginsZoomZoom
+            {
+                Mode = ChartZoomMode.X,
+                Wheel = new ChartPluginsZoomWheel { Enabled = true, ModifierKey = ChartModifierKey.Ctrl },
+                Pinch = new ChartPluginsZoomPinch { Enabled = true },
+            },
+            Pan = new ChartPluginsZoomPan { Enabled = true, Mode = ChartZoomMode.X },
+            Limits = new() { ["x"] = new ChartPluginsZoomLimit { Min = ChartZoomLimitValue.Original, Max = ChartZoomLimitValue.Original } },
+        };
+        return options;
+    }
+
+    // When one chart is zoomed or panned, show the same time range on the other. ZoomScaleAsync raises the other chart's
+    // OnZoomComplete in turn; the range it reports is the one just sent, so nothing is sent back.
+    private async Task SyncAsync(LineChart target, ChartZoomEventArgs args)
+    {
+        if (!args.Scales.TryGetValue("x", out var x) || x.MinTime is not DateTime min || x.MaxTime is not DateTime max)
+            return;
+
+        if (lastRange is { } last && Math.Abs((last.Min - min).TotalSeconds) < 1 && Math.Abs((last.Max - max).TotalSeconds) < 1)
+            return;
+
+        lastRange = (min, max);
+        await target.ZoomScaleAsync("x", min, max);
+    }
+
+    private async Task ResetAsync()
+    {
+        await cpuChart.ResetZoomAsync();
+        await memoryChart.ResetZoomAsync();
+    }
+}

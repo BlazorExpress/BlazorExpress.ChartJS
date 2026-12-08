@@ -1,0 +1,73 @@
+<ScatterChart role="img" aria-label="Scatter chart: sale price in thousand US dollars against floor area in square metres for 120 homes; drag a rectangle to zoom into an area" @ref="scatterChart" Width="600" OnZoomComplete="OnZoomChanged" OnPanComplete="OnZoomChanged" />
+
+<div class="buttons mt-3 mb-2">
+    <button type="button" class="button is-small" @onclick="() => scatterChart.ZoomAsync(1.5)">Zoom in</button>
+    <button type="button" class="button is-small" @onclick="() => scatterChart.ZoomAsync(1 / 1.5)">Zoom out</button>
+    <button type="button" class="button is-small" @onclick="() => scatterChart.ResetZoomAsync()">Reset zoom</button>
+</div>
+
+<p class="mb-0" aria-live="polite">@zoomText</p>
+
+@code {
+    private const string FullViewText = "Showing all homes (zoom 1×). Drag a rectangle to zoom in; hold Ctrl and drag to pan.";
+
+    private ScatterChart scatterChart = default!;
+    private string zoomText = FullViewText;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            // 120 homes: price grows with floor area, with some spread.
+            var random = new Random(42);
+            var homes = Enumerable.Range(0, 120)
+                .Select(_ =>
+                {
+                    var area = Math.Round(45 + random.NextDouble() * 175);
+                    var price = Math.Round(60 + area * 2.4 + (random.NextDouble() - 0.5) * 160);
+                    return new ScatterChartDataPoint(area, price);
+                })
+                .ToList();
+
+            var chartData = new ChartData
+            {
+                Datasets = [new ScatterChartDataset { Label = "Homes sold", Data = homes, BackgroundColor = "rgba(0, 114, 178, 0.5)", BorderColor = "#0072b2", BorderWidth = 1 }],
+            };
+
+            var options = new ScatterChartOptions { Responsive = true };
+            options.Scales.X!.Title = new ChartAxesTitle { Display = true, Text = "Floor area (m²)", Color = null };
+            options.Scales.Y!.Title = new ChartAxesTitle { Display = true, Text = "Price ($k)", Color = null };
+
+            // Drag a rectangle to zoom both axes; hold Ctrl and drag to pan. The view stays inside 0–250 m² and 0–800k,
+            // and never narrower than 20 m² or $50k. Needs the chartjs-plugin-zoom script tag after Chart.js.
+            options.Plugins.Zoom = new ChartPluginsZoom
+            {
+                Zoom = new ChartPluginsZoomZoom
+                {
+                    Mode = ChartZoomMode.XY,
+                    Drag = new ChartPluginsZoomDrag { Enabled = true, BackgroundColor = "rgba(0, 114, 178, 0.15)", BorderColor = "#0072b2", BorderWidth = 1 },
+                    Pinch = new ChartPluginsZoomPinch { Enabled = true },
+                },
+                Pan = new ChartPluginsZoomPan { Enabled = true, Mode = ChartZoomMode.XY, ModifierKey = ChartModifierKey.Ctrl },
+                Limits = new()
+                {
+                    ["x"] = new ChartPluginsZoomLimit { Min = 0, Max = 250, MinRange = 20 },
+                    ["y"] = new ChartPluginsZoomLimit { Min = 0, Max = 800, MinRange = 50 },
+                },
+            };
+
+            await scatterChart.InitializeAsync(chartData, options);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    private void OnZoomChanged(ChartZoomEventArgs args)
+    {
+        var x = args.Scales["x"];
+        var y = args.Scales["y"];
+        zoomText = args.ZoomLevel <= 1.001
+            ? FullViewText
+            : $"Showing {x.Min:0}–{x.Max:0} m² and ${y.Min:0}k–${y.Max:0}k (zoom {args.ZoomLevel:0.#}×).";
+    }
+}

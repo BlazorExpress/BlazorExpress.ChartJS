@@ -15,6 +15,18 @@ async function copyToClipboard(text, dotNetHelper) {
     setTimeout(() => notify('ResetCopyStatusJS'), isCopied ? 2000 : 3000);
 }
 
+// chartjs-plugin-dragdata registers itself with Chart.js for every chart when its script loads, and then drags the points of any
+// chart that does not set `dragData: false`. The demo site takes it back out and registers it by name, so only the drag-to-edit
+// sample, which lists "dragData" in its plugins, uses it (work item 26120801 A-06). Its options go in Plugins.Custom["dragData"].
+(() => {
+    const dragData = window.ChartJSDragDataPlugin?.default;
+    if (!dragData || !window.Chart || !window.blazorexpress?.chartjs?.registerPlugin)
+        return;
+
+    Chart.unregister(dragData);
+    window.blazorexpress.chartjs.registerPlugin('dragData', dragData);
+})();
+
 // True when the visitor's system asks for reduced motion. The home page hero chart then draws without animation (story 26111801 AC-14).
 function demoPrefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -424,7 +436,33 @@ function runTimeAxisSelfCheck() {
         const total = context.dataset.data.reduce((sum, item) => sum + (item ?? 0), 0);
         return total > 0 ? `${Math.round(value / total * 100)}%` : '';
     });
+
+    // chartjs-plugin-dragdata onDragStart: (event, datasetIndex, index, value) => false cancels the drag. In the line chart
+    // sample "Drag to edit a forecast", only the forecast (dataset 1) from July (index 6) on can be dragged.
+    register('demo.forecastCanDrag', (event, datasetIndex, index) => datasetIndex === 1 && index >= 6);
 })();
+
+// The bar chart sample "Canvas background plugin" (work item 26120801): the app's own Chart.js plugin, registered by name.
+// It fills the whole canvas behind the chart, so an exported image gets this background instead of a transparent one.
+window.blazorexpress?.chartjs?.registerPlugin('demo.canvasBackground', {
+    id: 'canvasBackground',
+    beforeDraw: (chart, args, options) => {
+        const { ctx } = chart;
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-over';
+        ctx.fillStyle = options.color ?? '#ffffff';
+        ctx.fillRect(0, 0, chart.width, chart.height);
+        ctx.restore();
+    },
+});
+
+// Drag-end bridge for the line chart sample "Drag to edit a forecast" (work item 26120801). connect() registers a drag-end
+// function under the component's own name that sends the dragged point's new value to its OnPointDragged method.
+window.demoForecastEditor = {
+    connect: (functionName, dotNetRef) =>
+        window.blazorexpress.chartjs.registerFunction(functionName, (event, datasetIndex, index, value) =>
+            dotNetRef.invokeMethodAsync('OnPointDragged', datasetIndex, index, value)),
+};
 
 // One self-check case: passes when the expected and the actual value read the same.
 const selfCheckResult = (name, expected, actual) =>
@@ -886,6 +924,214 @@ if (window.Chart) Chart.register(demoReducedMotion);
 })();
 
 const demoSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// Unlisted plugins self-check page (work item 26120801): registers its test functions and plugin, records console errors and warnings,
+// drives zoom, pan and annotation gestures with synthetic pointer events, and reads chart state for the page to compare.
+window.pluginsSelfCheck = (() => {
+    const errors = [];
+    const warnings = [];
+    const counters = { annotationClick: 0, zoomComplete: 0, backgroundDraws: 0 };
+    let lastBackgroundColor = null;
+    let isCapturing = false;
+    let zoomPlugin = null;
+    let badRegistrations = [];
+
+    const chart = id => Chart.getChart(id);
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const frames = count => new Promise(resolve => {
+        let done = 0;
+        const step = () => (++done >= count ? resolve() : requestAnimationFrame(step));
+        requestAnimationFrame(step);
+    });
+    // Chart.js handles canvas events on the next animation frame; the zoom plugin debounces wheel completion by 250 ms.
+    const settle = async (ms = 80) => { await frames(3); await wait(ms); };
+
+    const text = args => args.map(a => (a instanceof Error ? a.message : String(a))).join(' ');
+
+    const begin = () => {
+        if (!isCapturing) {
+            isCapturing = true;
+            const originalError = console.error.bind(console);
+            const originalWarn = console.warn.bind(console);
+            console.error = (...args) => { errors.push(text(args)); originalError(...args); };
+            console.warn = (...args) => { warnings.push(text(args)); originalWarn(...args); };
+        }
+
+        const register = window.blazorexpress.chartjs.registerFunction;
+        register('pluginsSelfCheck.annotationClick', () => { counters.annotationClick++; });
+        register('pluginsSelfCheck.zoomComplete', () => { counters.zoomComplete++; });
+
+        const registerPlugin = window.blazorexpress.chartjs.registerPlugin;
+        registerPlugin('pluginsSelfCheck.background', {
+            id: 'selfCheckBackground',
+            beforeDraw: (c, args, options) => {
+                counters.backgroundDraws++;
+                lastBackgroundColor = options?.color ?? null;
+                const { ctx, chartArea } = c;
+                if (!chartArea || !options?.color) return;
+                ctx.save();
+                ctx.fillStyle = options.color;
+                ctx.fillRect(chartArea.left, chartArea.top, chartArea.width, chartArea.height);
+                ctx.restore();
+            },
+        });
+        badRegistrations = [registerPlugin('', { id: 'x' }), registerPlugin('pluginsSelfCheck.noId', {}), registerPlugin('pluginsSelfCheck.null', null)];
+
+        zoomPlugin = Chart.registry.plugins.get('zoom') ?? null;
+        return {
+            zoomLoaded: !!zoomPlugin,
+            annotationLoaded: !!Chart.registry.plugins.get('annotation'),
+            badRegistrations: badRegistrations.map(String).join(','),
+        };
+    };
+
+    const unregisterZoom = () => { if (zoomPlugin) Chart.unregister(zoomPlugin); return true; };
+    const registerZoom = () => { if (zoomPlugin) Chart.register(zoomPlugin); return true; };
+
+    // Client coordinates of a point given in chart pixels.
+    const client = (c, x, y) => {
+        const rect = c.canvas.getBoundingClientRect();
+        return { clientX: rect.left + x, clientY: rect.top + y };
+    };
+    const areaPoint = (c, fx, fy) => ({ x: c.chartArea.left + c.chartArea.width * fx, y: c.chartArea.top + c.chartArea.height * fy });
+
+    const mouse = (target, type, at, extra = {}) =>
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, buttons: type === 'mouseup' || type === 'click' ? 0 : 1, ...at, ...extra }));
+    const pointer = (target, type, at) =>
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, view: window, pointerId: 41, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, ...at }));
+
+    const scaleState = c => Object.fromEntries(Object.values(c.scales).map(s => [s.id, { min: s.min, max: s.max }]));
+
+    const state = id => {
+        const c = chart(id);
+        if (!c) return null;
+        const annotationPlugin = Chart.registry.plugins.get('annotation');
+        const elements = annotationPlugin?.getAnnotations?.(c) ?? [];
+        return {
+            scales: scaleState(c),
+            zoomLevel: c.getZoomLevel?.() ?? 1,
+            isZoomed: c.isZoomedOrPanned?.() ?? false,
+            areaWidth: Math.round(c.chartArea?.width ?? 0),
+            areaHeight: Math.round(c.chartArea?.height ?? 0),
+            annotations: elements.filter(e => e?.options).map(e => ({ id: e.options.id ?? e.$context?.id, type: e.constructor?.id ?? '', display: !!e.options.display })),
+            hiddenDatasets: (c.data.datasets ?? []).map((_, i) => !c.isDatasetVisible(i)),
+            plugins: (c.config.plugins ?? []).map(p => p.id),
+        };
+    };
+
+    const wheel = async (id, deltaY) => {
+        const c = chart(id);
+        const at = client(c, ...Object.values(areaPoint(c, 0.5, 0.5)));
+        c.canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY, deltaMode: 0, ...at }));
+        await settle(450);
+        return scaleState(c);
+    };
+
+    // Mouse drag inside the chart area, then the click the browser sends at the end of a drag.
+    const drag = async (id, fx1, fy1, fx2, fy2) => {
+        const c = chart(id);
+        const from = client(c, ...Object.values(areaPoint(c, fx1, fy1)));
+        const to = client(c, ...Object.values(areaPoint(c, fx2, fy2)));
+        mouse(c.canvas, 'mousedown', from);
+        mouse(c.canvas, 'mousemove', { clientX: (from.clientX + to.clientX) / 2, clientY: (from.clientY + to.clientY) / 2 });
+        mouse(c.canvas, 'mousemove', to);
+        mouse(c.canvas.ownerDocument, 'mouseup', to);
+        mouse(c.canvas, 'click', to);
+        await settle();
+        return scaleState(c);
+    };
+
+    // Pointer pan by (dx, dy) pixels in steps, then the click the browser sends at the end.
+    const pan = async (id, dx, dy) => {
+        const c = chart(id);
+        const start = areaPoint(c, 0.5, 0.5);
+        pointer(c.canvas, 'pointerdown', client(c, start.x, start.y));
+        for (let step = 1; step <= 5; step++)
+            pointer(c.canvas.ownerDocument, 'pointermove', client(c, start.x + dx * step / 5, start.y + dy * step / 5));
+        const end = client(c, start.x + dx, start.y + dy);
+        pointer(c.canvas.ownerDocument, 'pointerup', end);
+        mouse(c.canvas, 'click', end);
+        await settle();
+        return scaleState(c);
+    };
+
+    // Two-finger touch pinch around the centre of the chart area: the fingers start `from` pixels apart along x and end `to` pixels apart.
+    const pinch = async (id, from, to) => {
+        const c = chart(id);
+        const centre = areaPoint(c, 0.5, 0.5);
+        const touch = (target, type, pointerId, offset) => target.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, cancelable: true, view: window, pointerId, pointerType: 'touch', isPrimary: pointerId === 51,
+            button: 0, buttons: type === 'pointerup' ? 0 : 1, ...client(c, centre.x + offset, centre.y),
+        }));
+        touch(c.canvas, 'pointerdown', 51, -from / 2);
+        touch(c.canvas, 'pointerdown', 52, from / 2);
+        for (let step = 1; step <= 5; step++) {
+            const gap = from + (to - from) * step / 5;
+            touch(c.canvas.ownerDocument, 'pointermove', 51, -gap / 2);
+            touch(c.canvas.ownerDocument, 'pointermove', 52, gap / 2);
+        }
+        touch(c.canvas.ownerDocument, 'pointerup', 52, to / 2);
+        touch(c.canvas.ownerDocument, 'pointerup', 51, -to / 2);
+        await settle();
+        return scaleState(c);
+    };
+
+    const elementPoint = (c, datasetIndex, index) => {
+        const element = c.getDatasetMeta(datasetIndex).data[index];
+        return element.getCenterPoint ? element.getCenterPoint() : { x: element.x, y: element.y };
+    };
+
+    const clickPoint = async (id, datasetIndex, index) => {
+        const c = chart(id);
+        const p = elementPoint(c, datasetIndex, index);
+        mouse(c.canvas, 'click', client(c, p.x, p.y));
+        await settle();
+        return true;
+    };
+
+    const hoverPoint = async (id, datasetIndex, index) => {
+        const c = chart(id);
+        const p = elementPoint(c, datasetIndex, index);
+        mouse(c.canvas, 'mousemove', client(c, p.x, p.y), { buttons: 0 });
+        await settle();
+        return true;
+    };
+
+    // Press, release and click on a legend item, as a mouse click does (chartjs-plugin-zoom #256: the press must not start a drag zoom).
+    const clickLegend = async (id, itemIndex) => {
+        const c = chart(id);
+        const box = c.legend.legendHitBoxes[itemIndex];
+        const at = client(c, box.left + box.width / 2, box.top + box.height / 2);
+        mouse(c.canvas, 'mousedown', at);
+        mouse(c.canvas, 'mousemove', { clientX: at.clientX + 30, clientY: at.clientY + 20 });
+        mouse(c.canvas.ownerDocument, 'mouseup', { clientX: at.clientX + 30, clientY: at.clientY + 20 });
+        mouse(c.canvas, 'click', at);
+        await settle(400);
+        return true;
+    };
+
+    const annotationElement = (c, name) =>
+        (Chart.registry.plugins.get('annotation')?.getAnnotations?.(c) ?? []).find(e => (e?.options?.id ?? e?.$context?.id) === name);
+
+    // 'enter' moves the pointer onto the annotation, 'click' clicks it, 'leave' moves to a chart corner away from it.
+    const annotationPointer = async (id, name, action) => {
+        const c = chart(id);
+        const element = annotationElement(c, name);
+        if (!element) return false;
+        const center = element.getCenterPoint();
+        const at = action === 'leave' ? client(c, c.chartArea.left + 2, c.chartArea.bottom - 2) : client(c, center.x, center.y);
+        mouse(c.canvas, action === 'click' ? 'click' : 'mousemove', at, { buttons: 0 });
+        await settle();
+        return true;
+    };
+
+    const logs = () => ({ errors: [...errors], warnings: [...warnings] });
+    const read = () => ({ ...counters, lastBackgroundColor });
+    const countErrors = textPart => errors.filter(m => m.includes(textPart)).length;
+    const countWarnings = textPart => warnings.filter(m => m.includes(textPart)).length;
+
+    return { begin, unregisterZoom, registerZoom, state, wheel, drag, pan, pinch, clickPoint, hoverPoint, clickLegend, annotationPointer, logs, read, countErrors, countWarnings };
+})();
 
 // Live gallery thumbnails (story 26110206 R-04). A card asks for its thumbnail when it scrolls into view; the page renders
 // the sample's demo in an invisible host, and `captureInto` turns its first chart into an image. Images are kept in memory
@@ -2351,7 +2597,18 @@ window.accessibilitySelfCheck = (() => {
                     if ((fill || border) && best < 3) { marks++; break; }
                 }
             });
-            const textColours = [chart.legend?.options?.labels?.color, ...Object.values(chart.scales ?? {}).map(s => s.options?.ticks?.color), win.Chart.defaults.color];
+            // The colours of the text the chart draws. Chart.js resolves each one back to Chart.defaults.color when the chart sets none,
+            // so a default the chart overrides everywhere (such as dark text on a white canvas background) is not counted on its own.
+            const plugins = chart.options?.plugins;
+            const textColours = [
+                chart.legend?.options?.display !== false ? chart.legend?.options?.labels?.color : null,
+                plugins?.title?.display ? plugins.title.color : null,
+                plugins?.subtitle?.display ? plugins.subtitle.color : null,
+                ...Object.values(chart.scales ?? {}).filter(s => s.options?.display !== false).flatMap(s => [
+                    s.options?.ticks?.display !== false ? s.options?.ticks?.color : null,
+                    s.options?.title?.display ? s.options.title.color : null,
+                ]),
+            ];
             if (textColours.map(colour).filter(Boolean).some(c => ratio(over(c, bg), bg) < 4.5)) text++;
             const series = ['pie', 'doughnut', 'polarArea'].includes(chart.config.type) ? (chart.data.labels?.length ?? 0) : chart.data.datasets.length;
             const labelled = chart.legend?.options?.display !== false || chart.options?.plugins?.datalabels?.display === true || !!chart.$datalabels;

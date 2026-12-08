@@ -234,6 +234,48 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     public async Task<int> GetVisibleDatasetCountAsync() => await SafeInvokeAsync(ChartInterop.GetVisibleDatasetCount, 0, Id);
 
     /// <summary>
+    /// Dispatches a click on an annotation to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The annotation's name, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches a click on an annotation to the configured callback.")]
+    public async Task HandleAnnotationClickAsync(ChartAnnotationEventArgs eventArgs)
+    {
+        if (AnnotationClickCallback.HasDelegate)
+            await AnnotationClickCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
+    /// Dispatches the pointer entering an annotation to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The annotation's name, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the pointer entering an annotation to the configured callback.")]
+    public async Task HandleAnnotationEnterAsync(ChartAnnotationEventArgs eventArgs)
+    {
+        if (AnnotationEnterCallback.HasDelegate)
+            await AnnotationEnterCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
+    /// Dispatches the pointer leaving an annotation to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The annotation's name, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the pointer leaving an annotation to the configured callback.")]
+    public async Task HandleAnnotationLeaveAsync(ChartAnnotationEventArgs eventArgs)
+    {
+        if (AnnotationLeaveCallback.HasDelegate)
+            await AnnotationLeaveCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
     /// Dispatches a chart-item click to the configured callback.
     /// </summary>
     /// <param name="eventArgs">The selected chart data-item metadata.</param>
@@ -273,6 +315,34 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     {
         if (OnLegendClick.HasDelegate)
             await OnLegendClick.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
+    /// Dispatches the end of a pan to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The visible range of every scale, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the end of a pan to the configured callback.")]
+    public async Task HandlePanCompleteAsync(ChartZoomEventArgs eventArgs)
+    {
+        if (PanCompleteCallback.HasDelegate)
+            await PanCompleteCallback.InvokeAsync(eventArgs);
+    }
+
+    /// <summary>
+    /// Dispatches the end of a zoom to the configured callback.
+    /// </summary>
+    /// <param name="eventArgs">The visible range of every scale, sent by the browser.</param>
+    /// <returns>A task that represents the asynchronous callback dispatch operation.</returns>
+    [JSInvokable]
+    [AddedVersion("2.1.0")]
+    [Description("Dispatches the end of a zoom to the configured callback.")]
+    public async Task HandleZoomCompleteAsync(ChartZoomEventArgs eventArgs)
+    {
+        if (ZoomCompleteCallback.HasDelegate)
+            await ZoomCompleteCallback.InvokeAsync(eventArgs);
     }
 
     /// <summary>
@@ -690,6 +760,65 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     internal static object?[] GetUpdateModeArguments(ChartUpdateMode mode) =>
         mode.ToChartJsMode() is { } chartJsMode ? [chartJsMode] : [];
 
+    /// <summary>
+    /// Reads the zoom level of a chart that uses chartjs-plugin-zoom: 1 when there is no chart or the plugin is not registered.
+    /// </summary>
+    internal async Task<double> GetZoomLevelCoreAsync() => await SafeInvokeAsync(ChartInterop.GetZoomLevel, 1d, Id);
+
+    /// <summary>
+    /// Reads whether a chart that uses chartjs-plugin-zoom is zoomed or panned: <see langword="false" /> when there is no chart or the plugin is not registered.
+    /// </summary>
+    internal async Task<bool> IsZoomedOrPannedCoreAsync() => await SafeInvokeAsync(ChartInterop.IsZoomedOrPanned, false, Id);
+
+    /// <summary>
+    /// Pans a chart that uses chartjs-plugin-zoom by a number of pixels.
+    /// </summary>
+    internal async Task PanCoreAsync(double deltaX, double deltaY)
+    {
+        if (!double.IsFinite(deltaX))
+            throw new ArgumentOutOfRangeException(nameof(deltaX), deltaX, "The pan distance must be a finite number.");
+
+        if (!double.IsFinite(deltaY))
+            throw new ArgumentOutOfRangeException(nameof(deltaY), deltaY, "The pan distance must be a finite number.");
+
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.Pan, Id, deltaX, deltaY);
+    }
+
+    /// <summary>
+    /// Resets the zoom and pan of a chart that uses chartjs-plugin-zoom.
+    /// </summary>
+    internal async Task ResetZoomCoreAsync()
+    {
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.ResetZoom, Id);
+    }
+
+    /// <summary>
+    /// Zooms a chart that uses chartjs-plugin-zoom by a factor.
+    /// </summary>
+    internal async Task ZoomCoreAsync(double factor)
+    {
+        if (!double.IsFinite(factor) || factor <= 0)
+            throw new ArgumentOutOfRangeException(nameof(factor), factor, "The zoom factor must be a finite number above 0.");
+
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.Zoom, Id, factor);
+    }
+
+    /// <summary>
+    /// Zooms one scale of a chart that uses chartjs-plugin-zoom to a range.
+    /// </summary>
+    internal async Task ZoomScaleCoreAsync(string scaleId, ChartAxisValue min, ChartAxisValue max)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(scaleId);
+        ArgumentNullException.ThrowIfNull(min);
+        ArgumentNullException.ThrowIfNull(max);
+
+        if (CanInvokeChart)
+            await SafeInvokeVoidAsync(ChartInterop.ZoomScale, Id, scaleId, min, max);
+    }
+
     #endregion
 
     #region Protected Methods
@@ -842,6 +971,21 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     #region Properties, Indexers
 
     /// <summary>
+    /// Gets the callback invoked when an annotation is clicked; charts that support chartjs-plugin-annotation return their <c>OnAnnotationClick</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartAnnotationEventArgs> AnnotationClickCallback => default;
+
+    /// <summary>
+    /// Gets the callback invoked when the pointer enters an annotation; charts that support chartjs-plugin-annotation return their <c>OnAnnotationEnter</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartAnnotationEventArgs> AnnotationEnterCallback => default;
+
+    /// <summary>
+    /// Gets the callback invoked when the pointer leaves an annotation; charts that support chartjs-plugin-annotation return their <c>OnAnnotationLeave</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartAnnotationEventArgs> AnnotationLeaveCallback => default;
+
+    /// <summary>
     /// Gets a value indicating whether a browser-side chart can exist: the component has rendered and is not disposed.
     /// </summary>
     private bool CanInvokeChart => IsFirstRenderComplete && !isDisposed;
@@ -885,7 +1029,9 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     /// <summary>
     /// Gets the event options the browser-side chart needs: whether legend clicks toggle visibility and which event callbacks are bound.
     /// </summary>
-    internal ChartEventOptions EventOptions => new(OnHover.HasDelegate, OnLegendClick.HasDelegate, LegendClickToggles);
+    internal ChartEventOptions EventOptions =>
+        new(OnHover.HasDelegate, OnLegendClick.HasDelegate, LegendClickToggles, PanCompleteCallback.HasDelegate, ZoomCompleteCallback.HasDelegate,
+            AnnotationClickCallback.HasDelegate, AnnotationEnterCallback.HasDelegate, AnnotationLeaveCallback.HasDelegate);
 
     /// <summary>
     /// Gets or sets chart container height.
@@ -980,6 +1126,11 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     public EventCallback<ChartLegendClickEventArgs> OnLegendClick { get; set; }
 
     /// <summary>
+    /// Gets the callback invoked when a pan ends; charts that support chartjs-plugin-zoom return their <c>OnPanComplete</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartZoomEventArgs> PanCompleteCallback => default;
+
+    /// <summary>
     /// Gets or sets chart container width.
     /// The default unit of measure is <see cref="Unit.Px" />.
     /// To change the unit of measure see <see cref="WidthUnit" />.
@@ -1006,14 +1157,28 @@ public abstract class ChartComponentBase : BlazorExpressComponentCore, IDisposab
     [Parameter]
     public Unit WidthUnit { get; set; } = Unit.Px;
 
+    /// <summary>
+    /// Gets the callback invoked when a zoom ends; charts that support chartjs-plugin-zoom return their <c>OnZoomComplete</c> parameter.
+    /// </summary>
+    internal virtual EventCallback<ChartZoomEventArgs> ZoomCompleteCallback => default;
+
     #endregion
 
     #region Nested Types
 
     /// <summary>
-    /// The event options sent to the browser-side chart. Serialized as <c>hasHover</c>, <c>hasLegendClick</c> and <c>legendClickToggles</c>.
+    /// The event options sent to the browser-side chart. Serialized as <c>hasHover</c>, <c>hasLegendClick</c>, <c>legendClickToggles</c>,
+    /// <c>hasPanComplete</c>, <c>hasZoomComplete</c>, <c>hasAnnotationClick</c>, <c>hasAnnotationEnter</c> and <c>hasAnnotationLeave</c>.
     /// </summary>
-    internal readonly record struct ChartEventOptions(bool HasHover, bool HasLegendClick, bool LegendClickToggles);
+    internal readonly record struct ChartEventOptions(
+        bool HasHover,
+        bool HasLegendClick,
+        bool LegendClickToggles,
+        bool HasPanComplete,
+        bool HasZoomComplete,
+        bool HasAnnotationClick,
+        bool HasAnnotationEnter,
+        bool HasAnnotationLeave);
 
     #endregion
 }

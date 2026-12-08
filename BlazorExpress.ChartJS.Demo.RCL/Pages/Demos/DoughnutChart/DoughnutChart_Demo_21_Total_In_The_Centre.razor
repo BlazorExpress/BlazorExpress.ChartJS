@@ -1,0 +1,57 @@
+<DoughnutChart role="img" aria-label="@($"Doughnut chart: cloud storage used, {Total} GB of 200 GB: photos 64 GB, videos 48 GB, documents 21 GB, other 9 GB, and 58 GB free; the total used is written in the centre")" @ref="doughnutChart" Width="320" Height="320" />
+
+@code {
+    private const int Capacity = 200;
+    private static readonly string[] Labels = ["Photos", "Videos", "Documents", "Other", "Free"];
+    private static readonly double[] Gigabytes = [64, 48, 21, 9, 58];
+
+    private DoughnutChart doughnutChart = default!;
+
+    private static int Total => (int)Gigabytes.Take(4).Sum();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var chartData = new ChartData
+            {
+                Labels = Labels.ToList(),
+                Datasets =
+                [
+                    new DoughnutChartDataset
+                    {
+                        Label = "Storage (GB)",
+                        Data = Gigabytes.Select(value => (double?)value).ToList(),
+                        // Every colour, the grey of the free space too, reaches 3:1 on light and dark backgrounds.
+                        BackgroundColor = ["#0072b2", "#d55e00", "#009e73", "#b0508a", "#8c8c8c"],
+                        BorderColor = ["#ffffff"],
+                        BorderWidth = [2],
+                    },
+                ],
+            };
+
+            var options = new DoughnutChartOptions { Responsive = true, Cutout = "65%" };
+
+            // doughnutLabel writes text in the hole, one line per Content entry, sized to fit (AutoFit). Its BackgroundColor
+            // fills the hole, so the dark text stays readable in light and dark themes.
+            // Needs the chartjs-plugin-annotation script tag after Chart.js.
+            options.Plugins.Annotation = new DoughnutChartPluginsAnnotation
+            {
+                Annotations = new()
+                {
+                    ["total"] = new ChartDoughnutLabelAnnotation
+                    {
+                        Content = [$"{Total} GB", $"of {Capacity} GB used"],
+                        Font = [new ChartAnnotationFont { Size = 28, Weight = "bold" }, new ChartAnnotationFont { Size = 13 }],
+                        Color = ["#1f2937", "#4b5563"],
+                        BackgroundColor = "#ffffff",
+                    },
+                },
+            };
+
+            await doughnutChart.InitializeAsync(chartData, options);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+}

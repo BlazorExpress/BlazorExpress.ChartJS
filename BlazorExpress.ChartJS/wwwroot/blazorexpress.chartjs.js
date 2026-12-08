@@ -108,6 +108,51 @@ if (!window.blazorexpress.chartjs) {
         };
     };
 
+    // Plugins the app registered by name (rule PLUGIN-001). A chart lists the name in its plugin names, and only this map is
+    // consulted: names are never looked up on `window` or evaluated as code.
+    const registeredPlugins = new Map();
+
+    // Official plugins the library types in C#. Their script-tag builds register themselves with Chart.js when they load.
+    const typedPluginScripts = { annotation: 'chartjs-plugin-annotation', zoom: 'chartjs-plugin-zoom' };
+    const warnedMissingPlugins = new Set();
+
+    const registerPlugin = (name, plugin) => {
+        if (typeof name !== 'string' || name.trim() === '') {
+            console.error('BlazorExpress.ChartJS: registerPlugin needs a non-empty name.');
+            return false;
+        }
+
+        if (plugin === null || typeof plugin !== 'object' || typeof plugin.id !== 'string' || plugin.id.trim() === '') {
+            console.error(`BlazorExpress.ChartJS: registerPlugin("${name}") needs a Chart.js plugin object with an id.`);
+            return false;
+        }
+
+        registeredPlugins.set(name, plugin);
+        return true;
+    };
+
+    // The plugins one chart adds to its config: `ChartDataLabels` as before, and every other name from the registry.
+    const resolveChartPlugins = (plugins) => {
+        const resolved = [];
+
+        for (const name of plugins ?? []) {
+            if (name === 'ChartDataLabels')
+                continue;
+
+            const plugin = registeredPlugins.get(name);
+            if (!plugin) {
+                console.error(`BlazorExpress.ChartJS: no plugin is registered as "${name}". `
+                    + 'Register it with blazorexpress.chartjs.registerPlugin before the chart is created. The chart is drawn without it.');
+                continue;
+            }
+
+            if (!resolved.includes(plugin))
+                resolved.push(plugin);
+        }
+
+        return resolved;
+    };
+
     const applyDataLabelsBackgroundColor = (options) => {
         options.plugins ??= {};
         options.plugins.datalabels ??= {};
@@ -137,6 +182,136 @@ if (!window.blazorexpress.chartjs) {
         onClick.isLibraryLegendHandler = true;
 
         options.plugins.legend.onClick = onClick;
+
+        applyZoomEventHandlers(options.plugins.zoom);
+        applyAnnotationOptions(options.plugins.annotation);
+    };
+
+    const annotationEvents = [
+        ['click', 'HandleAnnotationClickAsync', 'hasAnnotationClick'],
+        ['enter', 'HandleAnnotationEnterAsync', 'hasAnnotationEnter'],
+        ['leave', 'HandleAnnotationLeaveAsync', 'hasAnnotationLeave'],
+    ];
+
+    // chartjs-plugin-annotation events reach .NET (OnAnnotationClick, OnAnnotationEnter, OnAnnotationLeave) with the annotation's name.
+    // The plugin calls an annotation's own handler instead of the plugin-level one, so both levels are wrapped; a registered consumer
+    // function (C# ChartFunction) still runs first (rule "consumer JS function references").
+    const applyAnnotationOptions = (annotationOptions) => {
+        if (!isObject(annotationOptions))
+            return;
+
+        annotationEvents.forEach(([key, method, flag]) => wrapAnnotationHandler(annotationOptions, key, method, flag));
+
+        const annotations = annotationOptions.annotations;
+        const list = Array.isArray(annotations) ? annotations : isObject(annotations) ? Object.values(annotations) : [];
+        list.filter(isObject).forEach(annotation => {
+            annotationEvents
+                .filter(([key]) => typeof annotation[key] === 'function')
+                .forEach(([key, method, flag]) => wrapAnnotationHandler(annotation, key, method, flag));
+
+            guardAnnotationDisplay(annotation);
+        });
+    };
+
+    const wrapAnnotationHandler = (target, key, method, flag) => {
+        const current = target[key];
+        if (current?.isLibraryAnnotationHandler)
+            return;
+
+        const consumer = typeof current === 'function' ? current : null;
+
+        const handler = function (context) {
+            const result = consumer?.apply(this, arguments);
+
+            const chart = context?.chart;
+            const state = chart ? chartStates.get(chart) : undefined;
+            if (state?.eventOptions[flag] && state.dotNetObjectReference) {
+                const name = context.id ?? context.element?.options?.id;
+                state.dotNetObjectReference.invokeMethodAsync(method, { name: isMissing(name) ? null : String(name) }).catch(() => { });
+            }
+
+            return result;
+        };
+        handler.isLibraryAnnotationHandler = true;
+
+        target[key] = handler;
+    };
+
+    // An annotation is hidden while the chart area has no size, such as in a hidden or collapsed container (chartjs-plugin-annotation
+    // #986); the app's own display value or function applies otherwise. The chart redraws with its annotations once it has a size.
+    const guardAnnotationDisplay = (annotation) => {
+        const current = annotation.display;
+        // The plugin also reads a raw display value when it fits scale ranges, so a hidden annotation stays false.
+        if (current === false || current?.isLibraryDisplayGuard)
+            return;
+
+        const guard = function (context) {
+            const area = context?.chart?.chartArea;
+            if (!area || !(area.width > 0) || !(area.height > 0))
+                return false;
+
+            return typeof current === 'function' ? current.apply(this, arguments) : current ?? true;
+        };
+        guard.isLibraryDisplayGuard = true;
+
+        annotation.display = guard;
+    };
+
+    // Wraps chartjs-plugin-zoom's onZoomComplete and onPanComplete so the .NET events (OnZoomComplete, OnPanComplete) are raised.
+    // A registered consumer function (C# ChartFunction) still runs first (rule "consumer JS function references").
+    const applyZoomEventHandlers = (zoomOptions) => {
+        if (!isObject(zoomOptions))
+            return;
+
+        zoomOptions.zoom ??= {};
+        zoomOptions.pan ??= {};
+        wrapZoomCallback(zoomOptions.zoom, 'zoom');
+        wrapZoomCallback(zoomOptions.pan, 'pan');
+    };
+
+    // Where each zoom callback lives in the chartjs-plugin-zoom options, and the .NET method and event flag it raises.
+    const zoomEvents = {
+        pan: { flag: 'hasPanComplete', key: 'onPanComplete', method: 'HandlePanCompleteAsync' },
+        zoom: { flag: 'hasZoomComplete', key: 'onZoomComplete', method: 'HandleZoomCompleteAsync' },
+    };
+
+    const raiseZoomEvent = (chart, kind) => {
+        const { flag, method } = zoomEvents[kind];
+        const state = chart ? chartStates.get(chart) : undefined;
+        if (state?.eventOptions[flag] && state.dotNetObjectReference)
+            state.dotNetObjectReference.invokeMethodAsync(method, getZoomPayload(chart)).catch(() => { });
+    };
+
+    // The library's wrapper of onZoomComplete or onPanComplete; none when the chart has no zoom options.
+    const getLibraryZoomCallback = (chart, kind) => {
+        const callback = chart.config?.options?.plugins?.zoom?.[kind]?.[zoomEvents[kind].key];
+        return callback?.isLibraryZoomHandler ? callback : null;
+    };
+
+    // chartjs-plugin-zoom calls onZoomComplete and onPanComplete after gestures and resetZoom, but not after its zoom, zoomScale
+    // and pan methods. The library's operations call them, so a range readout updates the same way after a button as after a gesture.
+    // The plugin's methods also work on a chart with no zoom options; there is no callback to call then, so the .NET event is raised directly.
+    const notifyZoomComplete = (chart, kind) => {
+        const callback = getLibraryZoomCallback(chart, kind);
+        if (callback)
+            callback({ chart });
+        else
+            raiseZoomEvent(chart, kind);
+    };
+
+    const wrapZoomCallback = (target, kind) => {
+        const key = zoomEvents[kind].key;
+        const current = target[key];
+        const consumer = typeof current === 'function' && !current.isLibraryZoomHandler ? current : null;
+
+        const handler = function (context) {
+            const result = consumer?.apply(this, arguments);
+            raiseZoomEvent(context?.chart, kind);
+            return result;
+        };
+        handler.isLibraryZoomHandler = true;
+
+        target[key] = handler;
     };
 
     // Options come from `options.plugins.tooltipLine` (C# `LineChartPlugins.TooltipLine`). Chart.js falls back to these
@@ -170,6 +345,40 @@ if (!window.blazorexpress.chartjs) {
             ctx.restore();
         },
     });
+
+    // The axis min and max the app sent, read before Chart.js or chartjs-plugin-zoom writes into the options.
+    const getAppScaleLimits = (options) => {
+        const limits = {};
+        Object.entries(options?.scales ?? {}).forEach(([id, scale]) => {
+            if (isObject(scale))
+                limits[id] = { min: scale.min ?? null, max: scale.max ?? null };
+        });
+
+        return limits;
+    };
+
+    const isSameScaleLimit = (a, b) => (a?.min ?? null) === (b?.min ?? null) && (a?.max ?? null) === (b?.max ?? null);
+
+    // Rule "zoom and pan across updates": the zoomed or panned range of each axis is written into the new options, unless the app
+    // changed that axis's min or max. chartjs-plugin-zoom then still sees the axis as zoomed, so resetZoom returns to the app's range.
+    const keepZoomOnUpdate = (chart, options, previousLimits, nextLimits) => {
+        if (!chart.isZoomedOrPanned?.())
+            return;
+
+        Object.entries(chart.getZoomedScaleBounds?.() ?? {}).forEach(([id, range]) => {
+            if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max) || !isSameScaleLimit(previousLimits?.[id], nextLimits[id]))
+                return;
+
+            // An axis the app listed before and left out of this update is removed, not kept with its zoomed range.
+            if (previousLimits && id in previousLimits && !(id in nextLimits))
+                return;
+
+            options.scales ??= {};
+            options.scales[id] ??= {};
+            options.scales[id].min = range.min;
+            options.scales[id].max = range.max;
+        });
+    };
 
     const getDataCount = (chart, datasetIndex) =>
         chart.data.labels?.length || chart.data.datasets?.[datasetIndex]?.data?.length || 0;
@@ -234,10 +443,20 @@ if (!window.blazorexpress.chartjs) {
         let state = chartStates.get(chart);
         if (!state) {
             state = {
+                appScaleLimits: {},
                 dataOverrides: new Map(),
                 datasetOverrides: new Map(),
                 dotNetObjectReference: null,
-                eventOptions: { hasHover: false, hasLegendClick: false, legendClickToggles: true },
+                eventOptions: {
+                    hasAnnotationClick: false,
+                    hasAnnotationEnter: false,
+                    hasAnnotationLeave: false,
+                    hasHover: false,
+                    hasLegendClick: false,
+                    hasPanComplete: false,
+                    hasZoomComplete: false,
+                    legendClickToggles: true,
+                },
                 isArcChart: false,
                 isHoverHandlerAdded: false,
                 lastHoverKey: '',
@@ -470,6 +689,21 @@ if (!window.blazorexpress.chartjs) {
         const deadline = performance.now() + maxAnimationWaitMs;
         while (animator.running(chart) && performance.now() < deadline)
             await new Promise(resolve => setTimeout(resolve, 16));
+    };
+
+    // Typed plugin options for an official plugin whose script is missing draw nothing, so say so once per page (rule PLUGIN-001).
+    const warnIfTypedPluginIsMissing = (options, chartPlugins) => {
+        for (const [id, script] of Object.entries(typedPluginScripts)) {
+            if (options?.plugins?.[id] == null || warnedMissingPlugins.has(id))
+                continue;
+
+            if (Chart.registry?.plugins?.get?.(id) || (chartPlugins ?? []).some(plugin => plugin?.id === id))
+                continue;
+
+            warnedMissingPlugins.add(id);
+            console.warn(`BlazorExpress.ChartJS: the chart sets "${id}" plugin options, but ${script} is not loaded. `
+                + `Add its script tag after Chart.js. The chart is drawn without it.`);
+        }
     };
 
     const warnIfChartJsIsOutdated = () => {
@@ -894,6 +1128,48 @@ if (!window.blazorexpress.chartjs) {
 
     const isTimeScale = scale => scale && (scale.type === 'time' || scale.type === 'timeseries');
 
+    // The browser's wall-clock date and time of `time` (ms), without an offset, so .NET reads the date the chart shows.
+    const toWallClockString = (time) => {
+        const date = new Date(time);
+        return `${padNumber(date.getFullYear(), 4)}-${padNumber(date.getMonth() + 1, 2)}-${padNumber(date.getDate(), 2)}`
+            + `T${padNumber(date.getHours(), 2)}:${padNumber(date.getMinutes(), 2)}:${padNumber(date.getSeconds(), 2)}.${padNumber(date.getMilliseconds(), 3)}`;
+    };
+
+    const getScaleLabel = (scale, value) => {
+        if (!Number.isFinite(value))
+            return null;
+
+        try {
+            const label = scale.getLabelForValue(value);
+            return label === undefined || label === null ? null : String(label);
+        }
+        catch {
+            return null;
+        }
+    };
+
+    // The visible range of every scale, sent with the .NET zoom and pan events (C# ChartZoomEventArgs).
+    const getZoomPayload = (chart) => {
+        const scales = {};
+        Object.values(chart.scales ?? {}).forEach(scale => {
+            const min = Number.isFinite(scale.min) ? scale.min : null;
+            const max = Number.isFinite(scale.max) ? scale.max : null;
+            const isTime = isTimeScale(scale);
+
+            scales[scale.id] = {
+                min,
+                max,
+                minLabel: getScaleLabel(scale, min),
+                maxLabel: getScaleLabel(scale, max),
+                minTime: isTime && min !== null ? toWallClockString(min) : null,
+                maxTime: isTime && max !== null ? toWallClockString(max) : null,
+            };
+        });
+
+        const zoomLevel = chart.getZoomLevel?.();
+        return { scales, zoomLevel: Number.isFinite(zoomLevel) ? zoomLevel : 1 };
+    };
+
     // Passes the chart locale to the adapter of each time scale, and drops empty formats so the unit default applies.
     const applyTimeScaleOptions = (options) => {
         if (!options?.scales)
@@ -917,6 +1193,28 @@ if (!window.blazorexpress.chartjs) {
         });
     };
 
+    // chartjs-plugin-zoom reads limit values as numbers (only "original" is parsed), so a date limit sent by C#
+    // (ChartZoomLimitValue) becomes milliseconds here, by the same wall-clock and instant rule as the axes.
+    const applyZoomLimitDates = (options) => {
+        const limits = options?.plugins?.zoom?.limits;
+        if (!isObject(limits))
+            return;
+
+        Object.values(limits).filter(isObject).forEach(limit => {
+            ['min', 'max'].forEach(key => {
+                const value = limit[key];
+                if (typeof value !== 'string' || value === 'original')
+                    return;
+
+                const time = parseDateValue(value);
+                if (time === null)
+                    console.error(`BlazorExpress.ChartJS: the zoom limit "${value}" is not a date; use a number, a date or "original".`);
+                else
+                    limit[key] = time;
+            });
+        });
+    };
+
     // Shared implementation for every chart type. A per-type module passes hooks for the behavior that differs.
     const core = {
         addClickHandler: (chart, dotNetObjectReference) => {
@@ -925,6 +1223,10 @@ if (!window.blazorexpress.chartjs) {
             chart.blazorExpressClickHandler = true;
             chart.canvas.addEventListener('click', (event) => {
                 if (!isChartEvent(chart, 'click')) return;
+
+                // The click that ends a drag zoom or a pan is not a click on a data item (work item 26120801 AC-06). chartjs-plugin-zoom
+                // keeps isZoomingOrPanning() true until its own click filter runs, which Chart.js does on the next animation frame.
+                if (chart.isZoomingOrPanning?.()) return;
 
                 const activeElements = chart.getElementsAtEventForMode(event, 'nearest', { intersect: true }, true);
                 if (!activeElements || activeElements.length === 0) return;
@@ -1032,6 +1334,7 @@ if (!window.blazorexpress.chartjs) {
         create: (elementId, type, data, options, plugins, hooks = {}) => {
             let chartEl = document.getElementById(elementId);
             let _plugins = [];
+            const appScaleLimits = getAppScaleLimits(options);
 
             resolveChartFunctions(data, options);
 
@@ -1043,10 +1346,14 @@ if (!window.blazorexpress.chartjs) {
                     if (hooks.applyDataLabelsBackgroundColorOnCreate)
                         applyDataLabelsBackgroundColor(options);
                 }
+
+                _plugins.push(...resolveChartPlugins(plugins));
             }
 
+            warnIfTypedPluginIsMissing(options, _plugins);
             applyEventHandlers(options);
             applyTimeScaleOptions(options);
+            applyZoomLimitDates(options);
             registerDateAdapter();
 
             // https://www.chartjs.org/docs/latest/configuration/#configuration-object-structure
@@ -1063,6 +1370,8 @@ if (!window.blazorexpress.chartjs) {
                 chartEl,
                 config
             );
+
+            getState(chart).appScaleLimits = appScaleLimits;
 
             if (typeof Chart.animator?.listen === 'function')
                 Chart.animator.listen(chart, 'complete', () => completePendingResize(chart));
@@ -1104,6 +1413,12 @@ if (!window.blazorexpress.chartjs) {
             return !!chart && isInRange(index, getDataCount(chart, 0)) && chart.getDataVisibility(index);
         },
         getVisibleDatasetCount: (elementId) => core.get(elementId)?.getVisibleDatasetCount() ?? 0,
+        // chartjs-plugin-zoom adds these chart methods when it is registered; without it (or a chart) the zoom
+        // operations do nothing and the queries return the plugin's own values for an unzoomed chart.
+        getZoomLevel: (elementId) => {
+            const level = core.get(elementId)?.getZoomLevel?.();
+            return Number.isFinite(level) ? level : 1;
+        },
         hide: (elementId, datasetIndex, dataIndex) => updateVisibility(elementId, datasetIndex, dataIndex, false),
         initialize: (elementId, type, data, options, plugins, dotNetObjectReference, eventOptions, hooks = {}) => {
             warnIfChartJsIsOutdated();
@@ -1129,8 +1444,28 @@ if (!window.blazorexpress.chartjs) {
             const chart = core.get(elementId);
             return !!chart && isInRange(datasetIndex, getDatasetCount(chart)) && chart.isDatasetVisible(datasetIndex);
         },
+        isZoomedOrPanned: (elementId) => core.get(elementId)?.isZoomedOrPanned?.() === true,
+        pan: (elementId, x, y) => {
+            const chart = core.get(elementId);
+            if (!chart?.pan)
+                return;
+
+            chart.pan({ x: x ?? 0, y: y ?? 0 }, undefined, 'default');
+            notifyZoomComplete(chart, 'pan');
+        },
         render: (elementId) => core.get(elementId)?.render(),
         reset: (elementId) => core.get(elementId)?.reset(),
+        resetZoom: (elementId) => {
+            const chart = core.get(elementId);
+            if (!chart?.resetZoom)
+                return;
+
+            chart.resetZoom('default');
+
+            // The plugin calls the library's onZoomComplete wrapper itself after resetZoom; a chart with no zoom options has none.
+            if (!getLibraryZoomCallback(chart, 'zoom'))
+                raiseZoomEvent(chart, 'zoom');
+        },
         resize: (elementId, width, height) => {
             let chart = core.get(elementId);
             if (chart) {
@@ -1198,6 +1533,9 @@ if (!window.blazorexpress.chartjs) {
         update: (elementId, type, data, options, mode) => {
             let chart = core.get(elementId);
             if (chart) {
+                const state = getState(chart);
+                const appScaleLimits = getAppScaleLimits(options);
+
                 // Before dataset matching, so matched datasets take the resolved functions from the new payload.
                 resolveChartFunctions(data, options);
 
@@ -1206,8 +1544,10 @@ if (!window.blazorexpress.chartjs) {
                     applyDataLabelsBackgroundColor(options);
                 }
 
+                warnIfTypedPluginIsMissing(options, chart.config.plugins);
                 applyEventHandlers(options);
                 applyTimeScaleOptions(options);
+                applyZoomLimitDates(options);
 
                 const previousDataCount = getDataItemCount(chart);
 
@@ -1217,8 +1557,11 @@ if (!window.blazorexpress.chartjs) {
                 if (data && !isDirectUpdateMode(mode))
                     data.datasets = matchDatasets(chart, data.datasets ?? []);
 
+                keepZoomOnUpdate(chart, options, state.appScaleLimits, appScaleLimits);
+                state.appScaleLimits = appScaleLimits;
+
                 chart.data = data;
-                getState(chart).lastHoverKey = '';
+                state.lastHoverKey = '';
                 chart.options = options;
 
                 reapplyVisibilityBeforeUpdate(chart, previousDataCount);
@@ -1233,6 +1576,26 @@ if (!window.blazorexpress.chartjs) {
             else {
                 console.warn(`The chart is not initialized. Initialize it and then call update.`);
             }
+        },
+        zoom: (elementId, factor) => {
+            const chart = core.get(elementId);
+            if (!chart?.zoom)
+                return;
+
+            // The plugin's amount takes (amount - 1) of the range away, so 2 would shrink the range to a point. The C# factor
+            // multiplies the zoom level instead: 2 shows half the range, 0.5 twice the range, and f then 1 / f returns to the start.
+            chart.zoom(2 - 1 / factor, 'default');
+            notifyZoomComplete(chart, 'zoom');
+        },
+        // The plugin parses min and max with the scale, so a category label or a date string (wall-clock or instant,
+        // read by the library's date adapter) works as well as a number. An unknown scale id does nothing.
+        zoomScale: (elementId, scaleId, min, max) => {
+            const chart = core.get(elementId);
+            if (!chart?.zoomScale || !chart.scales?.[scaleId])
+                return;
+
+            chart.zoomScale(scaleId, { min, max }, 'default');
+            notifyZoomComplete(chart, 'zoom');
         },
     };
 
@@ -1259,6 +1622,9 @@ if (!window.blazorexpress.chartjs) {
 
     // Public: the app registers each function it references from C# (`new ChartFunction("<name>")`).
     window.blazorexpress.chartjs.registerFunction = registerFunction;
+
+    // Public: the app registers each Chart.js plugin it loaded under a name, then lists that name in the chart's plugin names.
+    window.blazorexpress.chartjs.registerPlugin = registerPlugin;
 
     window.blazorexpress.chartjs.bar = createChartTypeModule({ applyDataLabelsBackgroundColorOnCreate: true });
     window.blazorexpress.chartjs.bubble = createChartTypeModule();

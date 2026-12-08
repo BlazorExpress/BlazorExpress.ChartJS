@@ -12,6 +12,7 @@ Key facts:
 - Time axes (`time`, `timeseries`) need no date-adapter script: the library registers its own. Use `ChartData.TimeLabels`, `TimeData` and `ChartTimeValue` (`DateOnly`, `DateTime`, `DateTimeOffset`). Do not add `chartjs-adapter-date-fns` or luxon.
 - Options that Chart.js takes as a JavaScript function: register the function in your own script loaded after `blazorexpress.chartjs.js` with `blazorexpress.chartjs.registerFunction('name', fn)`, then reference it from C# with `new ChartFunction("name")`. Names are looked up only in that registry, never evaluated as code.
 - Chart titles, subtitles and axis titles (`ChartPluginsTitle`, `ChartPluginsSubtitle`, `ChartAxesTitle`) send black text by default. On a page with a dark theme, set `Color = null` so Chart.js uses its theme-aware default text colour.
+- Plugins (2.1.0): zoom and pan come from chartjs-plugin-zoom 3.0.2 and annotations from chartjs-plugin-annotation 3.1.0, each loaded with its own script tag after Chart.js and before `blazorexpress.chartjs.js`, then turned on with `Options.Plugins.Zoom` and `Options.Plugins.Annotation` on bar, line, scatter and bubble charts (doughnut charts take the doughnut label annotation). Charts have `ZoomAsync`, `PanAsync`, `ZoomScaleAsync`, `ResetZoomAsync`, `GetZoomLevelAsync`, `IsZoomedOrPannedAsync`, `OnZoomComplete`, `OnPanComplete`, `OnAnnotationClick`, `OnAnnotationEnter` and `OnAnnotationLeave`. Any other Chart.js plugin: register it in your own script with `blazorexpress.chartjs.registerPlugin('name', plugin)`, pass the name in `InitializeAsync(data, options, ["name"])`, and send its options with `Options.Plugins.Custom`.
 - Every chart should have `role="img"` and an `aria-label` that says what it shows; the component passes extra attributes to the canvas.
 - 2.0.0 changes some defaults compared with 1.x (radar and bubble axes start at zero, data-label styles, hidden datasets stay hidden after `UpdateAsync`, animated updates, the built-in date adapter replaces third-party adapters, `AddDataAsync` label handling on doughnut, pie, polar area, radar, scatter and bubble, and the removed JavaScript `updateDataValues`). Read the breaking changes before upgrading.
 
@@ -55,6 +56,7 @@ The same code as the README quick start:
 - [Blazor WebAssembly setup](https://chartjs.blazorexpress.com/docs/getting-started/blazor-webassembly-net-8): step-by-step guide
 - [Blazor Web App (Server) setup](https://chartjs.blazorexpress.com/docs/getting-started/blazor-webapp-server-global-net-8): step-by-step guide
 - [Accessible charts](https://chartjs.blazorexpress.com/docs/accessibility): role="img" and aria-label on every chart, a long description with aria-describedby and a data table, and colour contrast
+- [Plugins](https://chartjs.blazorexpress.com/docs/plugins): script tags for chartjs-plugin-zoom and chartjs-plugin-annotation, zoom and pan, keeping zoom on update, annotations and their events, and registering other plugins by name
 - [Bar chart API](https://chartjs.blazorexpress.com/docs/bar-chart): parameters, events, methods, data and options classes
 - [Bubble chart API](https://chartjs.blazorexpress.com/docs/bubble-chart)
 - [Doughnut chart API](https://chartjs.blazorexpress.com/docs/doughnut-chart)
@@ -85,6 +87,7 @@ The same code as the README quick start:
   - [Dark theme colours](https://chartjs.blazorexpress.com/demos/line-chart/dark-theme-colours): tick, grid, title and legend colours that follow the page theme
   - [Fixed-height container](https://chartjs.blazorexpress.com/demos/line-chart/fixed-height-container): `MaintainAspectRatio = false` in a container with a height
   - [Many points](https://chartjs.blazorexpress.com/demos/line-chart/many-points): 5,000 points kept fast
+- [Plugins](https://chartjs.blazorexpress.com/demos/samples?category=plugins): zoom and pan, annotations (target and threshold lines, bands, markers, a doughnut centre label), and plugins registered by name, each with copyable source
 - [Demo source on GitHub](https://github.com/BlazorExpress/BlazorExpress.ChartJS/tree/main/BlazorExpress.ChartJS.Demo.RCL/Pages/Demos): the Razor source of every example
 
 ## Release notes

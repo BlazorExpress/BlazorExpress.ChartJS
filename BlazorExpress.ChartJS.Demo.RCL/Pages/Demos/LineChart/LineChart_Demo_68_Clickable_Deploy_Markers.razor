@@ -1,0 +1,82 @@
+<LineChart role="img" aria-label="Line chart: API error rate in percent per hour on 15 June 2026, with vertical markers for the deploys of v1.4.0 at 09:00, v1.4.1 at 13:00 and v1.5.0 at 18:00" @ref="lineChart" Width="600"
+           OnAnnotationClick="OnMarkerClick" OnAnnotationEnter="OnMarkerEnter" OnAnnotationLeave="OnMarkerLeave" />
+
+<p class="mt-2 mb-2">@(hovered is null ? "Click a deploy marker, or choose a deploy below." : $"Click to see the {hovered.Version} deploy.")</p>
+
+<div class="buttons mb-2">
+    @foreach (var deploy in deploys)
+    {
+        <button type="button" class="button is-small" aria-pressed="@(selected == deploy ? "true" : "false")" @onclick="() => selected = deploy">@deploy.Version at @deploy.Time</button>
+    }
+</div>
+
+<div aria-live="polite">
+    @if (selected is not null)
+    {
+        <p class="mb-0"><strong>@selected.Version</strong> deployed at @selected.Time: @selected.Summary</p>
+    }
+</div>
+
+@code {
+    private readonly List<Deploy> deploys =
+    [
+        new("deploy-v1-4-0", "v1.4.0", "09:00", "new search API; error rate rose to 3.8% within the hour."),
+        new("deploy-v1-4-1", "v1.4.1", "13:00", "hotfix for the search timeout; error rate back under 1%."),
+        new("deploy-v1-5-0", "v1.5.0", "18:00", "checkout redesign; no change in error rate."),
+    ];
+
+    private LineChart lineChart = default!;
+    private LineChartOptions options = default!;
+    private ChartData chartData = default!;
+    private Deploy? hovered;
+    private Deploy? selected;
+
+    protected override void OnInitialized()
+    {
+        var hours = Enumerable.Range(0, 24).Select(hour => $"{hour:00}:00").ToList();
+        double?[] errorRate = [0.6, 0.5, 0.5, 0.4, 0.4, 0.5, 0.6, 0.7, 0.8, 2.9, 3.8, 3.5, 3.6, 1.1, 0.8, 0.7, 0.7, 0.8, 0.9, 0.8, 0.7, 0.7, 0.6, 0.6];
+
+        chartData = new ChartData
+        {
+            Labels = hours,
+            Datasets = [new LineChartDataset { Label = "Error rate (%)", Data = errorRate.ToList(), BorderColor = "#0072b2", BackgroundColor = "#0072b2", PointRadius = [2] }],
+        };
+
+        options = new LineChartOptions { Responsive = true };
+        options.Scales.Y = new ChartAxes { Min = 0, Max = 5, Title = new ChartAxesTitle { Display = true, Text = "Errors (%)", Color = null } };
+
+        // One vertical line per deploy, keyed by the deploy's id. The key comes back as the event's Name.
+        // HitTolerance widens the area that counts as a click on a thin line. Needs the chartjs-plugin-annotation script tag after Chart.js.
+        options.Plugins.Annotation = new ChartPluginsAnnotation
+        {
+            Annotations = deploys.ToDictionary(
+                deploy => deploy.Key,
+                deploy => (ChartAnnotation)new ChartLineAnnotation
+                {
+                    ScaleID = "x",
+                    Value = deploy.Time,
+                    BorderColor = "#d55e00",
+                    BorderWidth = 2,
+                    BorderDash = [4, 4],
+                    HitTolerance = 8,
+                    Label = new ChartAnnotationLabel { Display = true, Content = [deploy.Version], Position = "start" },
+                }),
+        };
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await lineChart.InitializeAsync(chartData, options);
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
+    private void OnMarkerClick(ChartAnnotationEventArgs args) => selected = deploys.FirstOrDefault(d => d.Key == args.Name);
+
+    private void OnMarkerEnter(ChartAnnotationEventArgs args) => hovered = deploys.FirstOrDefault(d => d.Key == args.Name);
+
+    private void OnMarkerLeave(ChartAnnotationEventArgs args) => hovered = null;
+
+    private sealed record Deploy(string Key, string Version, string Time, string Summary);
+}
