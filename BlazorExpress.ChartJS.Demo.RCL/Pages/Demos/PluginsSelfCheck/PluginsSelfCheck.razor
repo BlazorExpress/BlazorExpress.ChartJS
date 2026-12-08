@@ -68,6 +68,8 @@ else
     <div class="column is-half"><Block><strong>Plugin registered by name with Custom options</strong></Block><BarChart role="img" aria-label="Bar chart: chart area background from a registered plugin" @ref="registry" Width="420" Height="240" /></div>
     <div class="column is-half"><Block><strong>Zoom options while chartjs-plugin-zoom is unregistered</strong></Block><LineChart role="img" aria-label="Line chart: zoom options without the zoom plugin" @ref="missingZoom" Width="420" Height="240" /></div>
     <div class="column is-half"><Block><strong>Datalabels with annotation and zoom</strong></Block><BarChart role="img" aria-label="Bar chart: data labels, target line and wheel zoom" @ref="combo" Width="420" Height="240" /></div>
+    <div class="column is-half"><Block><strong>Zoom methods and events with no zoom options</strong></Block><LineChart role="img" aria-label="Line chart: zoom methods without zoom options" @ref="methodsOnly" Width="420" Height="240" OnZoomComplete="@(e => Record(methodsOnlyZooms, e))" OnPanComplete="@(e => Record(methodsOnlyPans, e))" /></div>
+    <div class="column is-half"><Block><strong>Zoomed second axis removed by an update</strong></Block><LineChart role="img" aria-label="Line chart: second y axis removed by an update while zoomed" @ref="axisLine" Width="420" Height="240" /></div>
     <div class="column is-half" style="@(hiddenShown ? null : "display: none")"><Block><strong>Annotated chart created in a hidden container</strong></Block><LineChart role="img" aria-label="Line chart: annotations drawn after the container is shown" @ref="hidden" Width="420" Height="240" /></div>
 </div>
 
@@ -87,6 +89,8 @@ else
     private LineChart missingZoom = default!;
     private BarChart combo = default!;
     private LineChart hidden = default!;
+    private LineChart methodsOnly = default!;
+    private LineChart axisLine = default!;
 
     private List<SelfCheckCase>? cases;
     private readonly List<SelfCheckCase> all = [];
@@ -98,6 +102,8 @@ else
     private readonly List<ChartZoomEventArgs> zoomLinePans = [];
     private readonly List<ChartZoomEventArgs> timeLineZooms = [];
     private readonly List<ChartZoomEventArgs> dragBarZooms = [];
+    private readonly List<ChartZoomEventArgs> methodsOnlyZooms = [];
+    private readonly List<ChartZoomEventArgs> methodsOnlyPans = [];
     private readonly List<(string Kind, string? Name)> annotationEvents = [];
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -292,6 +298,34 @@ else
             ["band"] = new ChartBoxAnnotation { XMin = "D2", XMax = "D4", BackgroundColor = "rgba(13, 110, 253, 0.15)" },
         };
         await hidden.InitializeAsync(new ChartData { Labels = DayLabels(8), Datasets = [new LineChartDataset { Label = "Load", Data = Wave(8, 20) }] }, AnnotatedOptions(hiddenAnnotations));
+
+        // No zoom options at all: chartjs-plugin-zoom still adds its methods, and the .NET events must still follow them.
+        await methodsOnly.InitializeAsync(new ChartData { Labels = DayLabels(20), Datasets = [new LineChartDataset { Label = "Visits", Data = Wave(20, 30) }] }, new LineChartOptions());
+
+        await axisLine.InitializeAsync(AxisLineData(secondAxis: true), AxisLineOptions(secondAxis: true));
+    }
+
+    private static ChartData AxisLineData(bool secondAxis)
+    {
+        var errors = new LineChartDataset { Label = "Errors", Data = Wave(10, 5) };
+        if (secondAxis)
+            errors.YAxisID = "y2";
+
+        return new ChartData { Labels = DayLabels(10), Datasets = [new LineChartDataset { Label = "Requests", Data = Wave(10, 30) }, errors] };
+    }
+
+    private static LineChartOptions AxisLineOptions(bool secondAxis)
+    {
+        var options = new LineChartOptions();
+        if (secondAxis)
+            options.Scales.AdditionalAxes = new() { ["y2"] = new ChartAxes { Position = "right" } };
+
+        options.Plugins.Zoom = new ChartPluginsZoom
+        {
+            Zoom = new ChartPluginsZoomZoom { Mode = ChartZoomMode.XY },
+            Pan = new ChartPluginsZoomPan { Enabled = true, Mode = ChartZoomMode.XY },
+        };
+        return options;
     }
 
     private static ChartData ScatterData() => new()
@@ -373,7 +407,27 @@ else
         Check("PanAsync moves the x range (AC-03)", $"> {F(beforeMethodPan.Scales["x"].Min)}", F(afterMethodPan.Scales["x"].Min), afterMethodPan.Scales["x"].Min > beforeMethodPan.Scales["x"].Min);
         await Task.Delay(100);
         Check("PanAsync raises OnPanComplete (AC-04)", $"{pansBefore + 1}", $"{zoomLinePans.Count}", zoomLinePans.Count == pansBefore + 1);
+        var zoomsBeforeReset = zoomLineZooms.Count;
         await zoomLine.ResetZoomAsync();
+        await Task.Delay(100);
+        Check("ResetZoomAsync raises OnZoomComplete once (AC-04)", $"{zoomsBeforeReset + 1}", $"{zoomLineZooms.Count}", zoomLineZooms.Count == zoomsBeforeReset + 1);
+
+        // AC-01 and AC-13: a two-finger touch pinch zooms (pinch is on, mode x) and raises OnZoomComplete.
+        var zoomsBeforePinch = zoomLineZooms.Count;
+        var afterPinch = await JsAsync<Dictionary<string, ScaleState>>("pluginsSelfCheck.pinch", zoomLine.Id, 80, 120);
+        var pinchSpan = afterPinch["x"].Max - afterPinch["x"].Min;
+        Check("Touch pinch narrows the x range (AC-01, AC-13)", "> 0 and < 29", F(pinchSpan), pinchSpan > 0 && pinchSpan < 29);
+        Check("Touch pinch raises OnZoomComplete (AC-04)", $"{zoomsBeforePinch + 1}", $"{zoomLineZooms.Count}", zoomLineZooms.Count == zoomsBeforePinch + 1);
+        await zoomLine.ResetZoomAsync();
+
+        // AC-04 (review R-01): with no zoom options, ZoomAsync, PanAsync and ResetZoomAsync still raise the .NET events, once each.
+        await methodsOnly.ZoomAsync(2);
+        await methodsOnly.PanAsync(-40);
+        await methodsOnly.ResetZoomAsync();
+        await Task.Delay(100);
+        Check("No zoom options: ZoomAsync and ResetZoomAsync raise OnZoomComplete (AC-04)", "2", $"{methodsOnlyZooms.Count}", methodsOnlyZooms.Count == 2);
+        Check("No zoom options: PanAsync raises OnPanComplete (AC-04)", "1", $"{methodsOnlyPans.Count}", methodsOnlyPans.Count == 1);
+        Check("No zoom options: the first event sends a zoom level above 1 (AC-04)", "> 1", F(methodsOnlyZooms.FirstOrDefault()?.ZoomLevel ?? 0), methodsOnlyZooms.FirstOrDefault()?.ZoomLevel > 1);
 
         // AC-03 and AC-04 on a time axis: ZoomScaleAsync with dates, the wall-clock dates in the event, and date limits.
         await timeLine.ZoomScaleAsync("x", firstDay.AddDays(9), firstDay.AddDays(19));
@@ -431,6 +485,17 @@ else
         await scatter.ResetZoomAsync();
         var reset = await StateAsync(scatter.Id);
         Check("ResetZoomAsync after an update returns to the latest range (AC-03, A-04)", "20 to 100", $"{F(reset.Scales["x"].Min)} to {F(reset.Scales["x"].Max)}", reset.Scales["x"].Min == 20 && reset.Scales["x"].Max == 100);
+
+        // AC-05 (review R-02): an axis the update leaves out is removed, even while it is zoomed; the other axes keep their zoom.
+        await axisLine.ZoomAsync(2);
+        var axisZoomed = await StateAsync(axisLine.Id);
+        Check("Second y axis is zoomed before the update (AC-05)", "y2 zoomed", axisZoomed.Scales.ContainsKey("y2") && axisZoomed.IsZoomed ? "y2 zoomed" : "not zoomed", axisZoomed.Scales.ContainsKey("y2") && axisZoomed.IsZoomed);
+        await axisLine.UpdateAsync(AxisLineData(secondAxis: false), AxisLineOptions(secondAxis: false));
+        await Task.Delay(300);
+        var axisAfter = await StateAsync(axisLine.Id);
+        Check("UpdateAsync without the second axis removes it while zoomed (AC-05)", "x,y", string.Join(",", axisAfter.Scales.Keys.Order()), string.Join(",", axisAfter.Scales.Keys.Order()) == "x,y");
+        Check("UpdateAsync without the second axis keeps the x zoom (AC-05)", $"{F(axisZoomed.Scales["x"].Min)} to {F(axisZoomed.Scales["x"].Max)}",
+            $"{F(axisAfter.Scales["x"].Min)} to {F(axisAfter.Scales["x"].Max)}", Math.Abs(axisAfter.Scales["x"].Min - axisZoomed.Scales["x"].Min) < 0.01 && Math.Abs(axisAfter.Scales["x"].Max - axisZoomed.Scales["x"].Max) < 0.01);
     }
 
     private async Task RunAnnotationCasesAsync()
@@ -478,8 +543,14 @@ else
         Check("Registered plugin is added to the chart's plugins (AC-10)", "selfCheckBackground", string.Join(",", state.Plugins), state.Plugins.Contains("selfCheckBackground"));
 
         await registry.UpdateAsync(RegistryData(), RegistryOptions("#d1e7dd"));
-        await Task.Delay(300);
-        counters = await JsAsync<Counters>("pluginsSelfCheck.read");
+        // The plugin draws on the chart's next frame; wait up to 2 s for it.
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            await Task.Delay(100);
+            counters = await JsAsync<Counters>("pluginsSelfCheck.read");
+            if (counters.LastBackgroundColor == "#d1e7dd")
+                break;
+        }
         Check("Registered plugin follows a Custom options update (AC-10)", "#d1e7dd", $"{counters.LastBackgroundColor}", counters.LastBackgroundColor == "#d1e7dd");
 
         foreach (var name in new[] { "__proto__", "window.open", "selfCheck.unknown" })

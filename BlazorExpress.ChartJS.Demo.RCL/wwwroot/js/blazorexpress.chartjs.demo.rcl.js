@@ -1055,6 +1055,27 @@ window.pluginsSelfCheck = (() => {
         return scaleState(c);
     };
 
+    // Two-finger touch pinch around the centre of the chart area: the fingers start `from` pixels apart along x and end `to` pixels apart.
+    const pinch = async (id, from, to) => {
+        const c = chart(id);
+        const centre = areaPoint(c, 0.5, 0.5);
+        const touch = (target, type, pointerId, offset) => target.dispatchEvent(new PointerEvent(type, {
+            bubbles: true, cancelable: true, view: window, pointerId, pointerType: 'touch', isPrimary: pointerId === 51,
+            button: 0, buttons: type === 'pointerup' ? 0 : 1, ...client(c, centre.x + offset, centre.y),
+        }));
+        touch(c.canvas, 'pointerdown', 51, -from / 2);
+        touch(c.canvas, 'pointerdown', 52, from / 2);
+        for (let step = 1; step <= 5; step++) {
+            const gap = from + (to - from) * step / 5;
+            touch(c.canvas.ownerDocument, 'pointermove', 51, -gap / 2);
+            touch(c.canvas.ownerDocument, 'pointermove', 52, gap / 2);
+        }
+        touch(c.canvas.ownerDocument, 'pointerup', 52, to / 2);
+        touch(c.canvas.ownerDocument, 'pointerup', 51, -to / 2);
+        await settle();
+        return scaleState(c);
+    };
+
     const elementPoint = (c, datasetIndex, index) => {
         const element = c.getDatasetMeta(datasetIndex).data[index];
         return element.getCenterPoint ? element.getCenterPoint() : { x: element.x, y: element.y };
@@ -1109,7 +1130,7 @@ window.pluginsSelfCheck = (() => {
     const countErrors = textPart => errors.filter(m => m.includes(textPart)).length;
     const countWarnings = textPart => warnings.filter(m => m.includes(textPart)).length;
 
-    return { begin, unregisterZoom, registerZoom, state, wheel, drag, pan, clickPoint, hoverPoint, clickLegend, annotationPointer, logs, read, countErrors, countWarnings };
+    return { begin, unregisterZoom, registerZoom, state, wheel, drag, pan, pinch, clickPoint, hoverPoint, clickLegend, annotationPointer, logs, read, countErrors, countWarnings };
 })();
 
 // Live gallery thumbnails (story 26110206 R-04). A card asks for its thumbnail when it scrolls into view; the page renders
