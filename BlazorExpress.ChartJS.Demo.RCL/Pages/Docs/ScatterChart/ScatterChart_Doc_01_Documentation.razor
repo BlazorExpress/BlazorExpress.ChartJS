@@ -13,6 +13,15 @@
 
 <Image Src="@imageUrl" class="img-fluid" alt="Scatter chart: ad spend against revenue for twelve campaigns" />
 
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="Plugin scripts" PageUrl="@pageUrl" Link="plugin-scripts">
+    <Block>
+        Zoom and pan (<code>Plugins.Zoom</code>, <code>ResetZoomAsync</code>, <code>ZoomAsync</code>, <code>PanAsync</code>, <code>ZoomScaleAsync</code>, <code>GetZoomLevelAsync</code>, <code>IsZoomedOrPannedAsync</code>, <code>OnZoomComplete</code> and <code>OnPanComplete</code>) need chartjs-plugin-zoom 3.0.2.
+        Annotations (<code>Plugins.Annotation</code>, <code>OnAnnotationClick</code>, <code>OnAnnotationEnter</code> and <code>OnAnnotationLeave</code>) need chartjs-plugin-annotation 3.1.0.
+        Add the plugin's script tag after Chart.js and before <code>blazorexpress.chartjs.js</code>; without it the chart still draws and the browser console names the missing script.
+        See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a> for the script tags and examples.
+    </Block>
+</DemoSection>
+
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Parameters" PageUrl="@pageUrl" Link="parameters">
     <DocxTable TItem="ScatterChart" DocType="DocType.Parameters" />
 </DemoSection>

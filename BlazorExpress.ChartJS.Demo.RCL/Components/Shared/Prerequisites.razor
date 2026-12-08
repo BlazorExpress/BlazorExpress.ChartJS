@@ -3,10 +3,30 @@
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Prerequisites" PageUrl="@PageUrl" Link="prerequisites">
     <Block>
         Refer to the <a href="@DemoRouteConstants.Docs_Getting_Started_Introduction">Getting Started guide</a> for setting up charts.
+        @if (Zoom || Annotation)
+        {
+            <text>
+                Samples that @(Zoom && Annotation ? "zoom, pan or draw annotations" : Zoom ? "zoom or pan" : "draw annotations") also need
+                @(Zoom ? "chartjs-plugin-zoom 3.0.2" : null)@(Zoom && Annotation ? " and " : null)@(Annotation ? "chartjs-plugin-annotation 3.1.0" : null):
+                add @(Zoom && Annotation ? "their script tags" : "its script tag") after Chart.js and before <code>blazorexpress.chartjs.js</code>. See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a>.
+            </text>
+        }
     </Block>
 </DemoSection>
 
 @code {
+    /// <summary>
+    /// Gets or sets whether the chart's samples can draw annotations (chartjs-plugin-annotation), so the plugin's script tag is named.
+    /// </summary>
+    [Parameter]
+    public bool Annotation { get; set; }
+
     [Parameter]
     public string? PageUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the chart's samples can zoom and pan (chartjs-plugin-zoom), so the plugin's script tag is named.
+    /// </summary>
+    [Parameter]
+    public bool Zoom { get; set; }
 }

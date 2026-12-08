@@ -13,6 +13,14 @@
 
 <Image Src="@imageUrl" class="img-fluid" alt="Doughnut chart: revenue by sales channel, one ring per year, with data labels" />
 
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="Plugin scripts" PageUrl="@pageUrl" Link="plugin-scripts">
+    <Block>
+        Annotations (<code>Plugins.Annotation</code>, such as the total in the centre, and <code>OnAnnotationClick</code>, <code>OnAnnotationEnter</code> and <code>OnAnnotationLeave</code>) need chartjs-plugin-annotation 3.1.0.
+        Add its script tag after Chart.js and before <code>blazorexpress.chartjs.js</code>; without it the chart still draws and the browser console names the missing script.
+        See <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a> for the script tags and examples.
+    </Block>
+</DemoSection>
+
 <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Parameters" PageUrl="@pageUrl" Link="parameters">
     <DocxTable TItem="DoughnutChart" DocType="DocType.Parameters" />
 </DemoSection>

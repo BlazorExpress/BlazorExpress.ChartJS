@@ -63,6 +63,16 @@
             </ul>
         </Block>
     </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Zoom, pan and annotations" PageUrl="@pageUrl" Link="zoom-pan-and-annotations">
+        <Block>
+            <ul>
+                <li>Wheel, pinch, drag and pan need a pointer (chartjs-plugin-zoom). Give every chart that zooms, pans or drags visible, keyboard-reachable buttons, such as Zoom in, Zoom out and Reset zoom, that call <code>ZoomAsync</code>, <code>PanAsync</code> and <code>ResetZoomAsync</code> (WCAG 2.1.1).</li>
+                <li>Name the key annotations (chartjs-plugin-annotation) in the chart's <code>aria-label</code>, for example "with a dashed target line at 120".</li>
+                <li>See <a href="@(DemoRouteConstants.Docs_Plugins)#keyboard-and-screen-readers">Plugins: keyboard and screen readers</a> for the script tags and examples.</li>
+            </ul>
+        </Block>
+    </DemoSection>
 </div>
 
 @code {
