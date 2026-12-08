@@ -265,31 +265,48 @@ if (!window.blazorexpress.chartjs) {
 
         zoomOptions.zoom ??= {};
         zoomOptions.pan ??= {};
-        wrapZoomCallback(zoomOptions.zoom, 'onZoomComplete', 'HandleZoomCompleteAsync', 'hasZoomComplete');
-        wrapZoomCallback(zoomOptions.pan, 'onPanComplete', 'HandlePanCompleteAsync', 'hasPanComplete');
+        wrapZoomCallback(zoomOptions.zoom, 'zoom');
+        wrapZoomCallback(zoomOptions.pan, 'pan');
+    };
+
+    // Where each zoom callback lives in the chartjs-plugin-zoom options, and the .NET method and event flag it raises.
+    const zoomEvents = {
+        pan: { flag: 'hasPanComplete', key: 'onPanComplete', method: 'HandlePanCompleteAsync' },
+        zoom: { flag: 'hasZoomComplete', key: 'onZoomComplete', method: 'HandleZoomCompleteAsync' },
+    };
+
+    const raiseZoomEvent = (chart, kind) => {
+        const { flag, method } = zoomEvents[kind];
+        const state = chart ? chartStates.get(chart) : undefined;
+        if (state?.eventOptions[flag] && state.dotNetObjectReference)
+            state.dotNetObjectReference.invokeMethodAsync(method, getZoomPayload(chart)).catch(() => { });
+    };
+
+    // The library's wrapper of onZoomComplete or onPanComplete; none when the chart has no zoom options.
+    const getLibraryZoomCallback = (chart, kind) => {
+        const callback = chart.config?.options?.plugins?.zoom?.[kind]?.[zoomEvents[kind].key];
+        return callback?.isLibraryZoomHandler ? callback : null;
     };
 
     // chartjs-plugin-zoom calls onZoomComplete and onPanComplete after gestures and resetZoom, but not after its zoom, zoomScale
     // and pan methods. The library's operations call them, so a range readout updates the same way after a button as after a gesture.
+    // The plugin's methods also work on a chart with no zoom options; there is no callback to call then, so the .NET event is raised directly.
     const notifyZoomComplete = (chart, kind) => {
-        const zoomOptions = chart.config?.options?.plugins?.zoom;
-        const callback = kind === 'pan' ? zoomOptions?.pan?.onPanComplete : zoomOptions?.zoom?.onZoomComplete;
-        if (typeof callback === 'function')
+        const callback = getLibraryZoomCallback(chart, kind);
+        if (callback)
             callback({ chart });
+        else
+            raiseZoomEvent(chart, kind);
     };
 
-    const wrapZoomCallback = (target, key, method, flag) => {
+    const wrapZoomCallback = (target, kind) => {
+        const key = zoomEvents[kind].key;
         const current = target[key];
         const consumer = typeof current === 'function' && !current.isLibraryZoomHandler ? current : null;
 
         const handler = function (context) {
             const result = consumer?.apply(this, arguments);
-
-            const chart = context?.chart;
-            const state = chart ? chartStates.get(chart) : undefined;
-            if (state?.eventOptions[flag] && state.dotNetObjectReference)
-                state.dotNetObjectReference.invokeMethodAsync(method, getZoomPayload(chart)).catch(() => { });
-
+            raiseZoomEvent(context?.chart, kind);
             return result;
         };
         handler.isLibraryZoomHandler = true;
@@ -350,6 +367,10 @@ if (!window.blazorexpress.chartjs) {
 
         Object.entries(chart.getZoomedScaleBounds?.() ?? {}).forEach(([id, range]) => {
             if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max) || !isSameScaleLimit(previousLimits?.[id], nextLimits[id]))
+                return;
+
+            // An axis the app listed before and left out of this update is removed, not kept with its zoomed range.
+            if (previousLimits && id in previousLimits && !(id in nextLimits))
                 return;
 
             options.scales ??= {};
@@ -1434,7 +1455,17 @@ if (!window.blazorexpress.chartjs) {
         },
         render: (elementId) => core.get(elementId)?.render(),
         reset: (elementId) => core.get(elementId)?.reset(),
-        resetZoom: (elementId) => core.get(elementId)?.resetZoom?.('default'),
+        resetZoom: (elementId) => {
+            const chart = core.get(elementId);
+            if (!chart?.resetZoom)
+                return;
+
+            chart.resetZoom('default');
+
+            // The plugin calls the library's onZoomComplete wrapper itself after resetZoom; a chart with no zoom options has none.
+            if (!getLibraryZoomCallback(chart, 'zoom'))
+                raiseZoomEvent(chart, 'zoom');
+        },
         resize: (elementId, width, height) => {
             let chart = core.get(elementId);
             if (chart) {
