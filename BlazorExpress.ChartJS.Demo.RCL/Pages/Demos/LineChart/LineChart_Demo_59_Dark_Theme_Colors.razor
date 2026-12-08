@@ -29,8 +29,17 @@
             var reference = DotNetObjectReference.Create(this);
             dotNetRef = reference;
 
-            // observe returns whether the page is dark now, then calls OnThemeChanged each time the theme changes.
-            isDark = await JS.InvokeAsync<bool>("demoThemeObserver.observe", observerId, reference);
+            try
+            {
+                // observe returns whether the page is dark now, then calls OnThemeChanged each time the theme changes.
+                isDark = await JS.InvokeAsync<bool>("demoThemeObserver.observe", observerId, reference);
+            }
+            catch (JSException)
+            {
+                // The observer script is missing or failed: keep the light palette so the chart still draws.
+                isDark = false;
+            }
+
             ApplyPalette();
             await lineChart.InitializeAsync(chartData, options);
             StateHasChanged();

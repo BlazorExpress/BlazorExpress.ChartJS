@@ -8,9 +8,13 @@
 
   <ItemGroup>
     <!-- .NET 8 / Web Assembly -->
+    <Content Remove="Pages\Docs\GettingStarted\net8\01_A_Manual_Install_02_Add_Package_Reference_Snippet.razor" />
+    <None Include="Pages\Docs\GettingStarted\net8\01_A_Manual_Install_02_Add_Package_Reference_Snippet.razor" />
     <Content Remove="Pages\Docs\GettingStarted\net8\01_A_Manual_Install_04_Snippet.razor" />
     <None Include="Pages\Docs\GettingStarted\net8\01_A_Manual_Install_04_Snippet.razor" />
     <!-- .NET 8 / Server -->
+    <Content Remove="Pages\Docs\GettingStarted\net8\02_A_Manual_Install_02_Add_Package_Reference_Snippet.razor" />
+    <None Include="Pages\Docs\GettingStarted\net8\02_A_Manual_Install_02_Add_Package_Reference_Snippet.razor" />
     <Content Remove="Pages\Docs\GettingStarted\net8\02_A_Manual_Install_04_Snippet.razor" />
     <None Include="Pages\Docs\GettingStarted\net8\02_A_Manual_Install_04_Snippet.razor" />
     <!-- Docs > Plugins: a code fragment shown on the page, not a component -->

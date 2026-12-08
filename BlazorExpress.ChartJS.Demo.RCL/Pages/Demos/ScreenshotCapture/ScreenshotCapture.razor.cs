@@ -102,6 +102,10 @@ public partial class ScreenshotCapture : ComponentBase
                 await JS.InvokeVoidAsync("screenshotCapture.download", ZipFileName, streamReference);
             }
         }
+        catch (JSException)
+        {
+            // The browser could not save the zip; the captured files are discarded and the button is enabled again.
+        }
         finally
         {
             // The button is enabled again even when the zip could not be built or downloaded.
