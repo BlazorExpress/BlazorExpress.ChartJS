@@ -1,0 +1,25 @@
+@namespace BlazorExpress.ChartJS.Demo.RCL
+
+<section class="be-home-section" aria-labelledby="be-home-feedback-title">
+    <h2 id="be-home-feedback-title" class="be-home-section-title">What developers say</h2>
+    <p class="be-home-feedback-lead">
+        From GitHub issues and discussions about the chart components, first in Blazor Bootstrap and now in BlazorExpress.ChartJS.
+    </p>
+    <ul class="be-home-feedback" role="list">
+        @foreach (var item in Items)
+        {
+            <li>
+                <figure class="be-home-quote">
+                    <span class="be-home-quote-mark" aria-hidden="true">“</span>
+                    <blockquote cite="@item.Url">
+                        <p>@item.Quote</p>
+                    </blockquote>
+                    <figcaption>
+                        <span class="be-home-quote-author">@@@item.Author</span>
+                        <a href="@item.Url" target="_blank" rel="noopener noreferrer">@item.Topic · @item.Source<span class="is-sr-only"> (opens in a new tab)</span></a>
+                    </figcaption>
+                </figure>
+            </li>
+        }
+    </ul>
+</section>
