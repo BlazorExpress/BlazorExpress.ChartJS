@@ -34,6 +34,8 @@ public partial class ScreenshotCapture : ComponentBase
         new("screenshots/half-gauge.png", "/demos/doughnut-chart/half-gauge", 0, ReadmeWidth, "Doughnut chart: a half gauge"),
         new("screenshots/gradient-fill.png", "/demos/line-chart/gradient-fill", 0, ReadmeWidth, "Line chart: an area filled with a gradient"),
         new("screenshots/multiple-axes.png", "/demos/line-chart/multiple-axes", 0, ReadmeWidth, "Line chart: two datasets on separate y-axes"),
+        new("screenshots/zoom-and-pan.png", "/demos/line-chart/zoom-and-reset-buttons", 0, ReadmeWidth, "Line chart: daily website visits over 90 days, April to June 2026, zoomable along the date axis"),
+        new("screenshots/annotations.png", "/demos/bar-chart/sales-against-target", 0, ReadmeWidth, "Bar chart: monthly sales against a dashed target line at 120 thousand US dollars"),
         new("BlazorExpress.ChartJS.Demo.RCL/wwwroot/images/bar-chart.png", "/demos/bar-chart/stacked-bar-chart-with-data-labels", 0, DocsWidth, "Bar chart: website visitors by browser, stacked by operating system, with data labels"),
         new("BlazorExpress.ChartJS.Demo.RCL/wwwroot/images/bubble-chart.png", "/demos/bubble-chart/how-it-works", 0, DocsWidth, "Bubble chart: cities by household income, population growth and population"),
         new("BlazorExpress.ChartJS.Demo.RCL/wwwroot/images/doughnut-chart.png", "/demos/doughnut-chart/data-labels", 0, DocsWidth, "Doughnut chart: revenue by sales channel, one ring per year, with data labels"),

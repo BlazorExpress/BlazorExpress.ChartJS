@@ -2,9 +2,18 @@
 
 All notable changes to BlazorExpress.ChartJS are listed here, newest first.
 
-## Unreleased
+## 2.1.0
 
-These changes are planned for 2.1.0.
+Released 2026-12-12.
+
+2.1.0 is a minor release: zoom and pan, annotations, and other Chart.js plugins by name, with the `ToRgbaString` culture fix. Code and charts built for 2.0.0 keep working.
+
+### Breaking changes
+
+None. Two things to know:
+
+- **An unregistered plugin name now logs a console error.** In 2.0.0, names other than `"ChartDataLabels"` in the `plugins` argument of `InitializeAsync` were ignored silently. 2.1.0 looks them up in the plugin registry and logs one console error for a name that isn't there. The chart is drawn the same as before. Register the plugin with `blazorexpress.chartjs.registerPlugin`, or remove the name.
+- **Chart.js 4.6.3 can draw some ticks differently.** This applies only when you update your app's Chart.js script tag to 4.6.3: an explicit `Min` or `Max` no longer gets `Grace` padding, zero ticks use the number format, and log and `StepSize` tick spacing is fixed. See **Changed** below.
 
 ### New
 
