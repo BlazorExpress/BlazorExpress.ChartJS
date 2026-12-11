@@ -16,6 +16,7 @@
     <a class="tag is-success is-light is-medium" href="@(pageUrl)#whats-new">What's new</a>
     <a class="tag is-info is-light is-medium" href="@(pageUrl)#whats-changed">What's changed</a>
     <a class="tag is-link is-light is-medium" href="@(pageUrl)#fixed">Fixed</a>
+    <a class="tag is-warning is-light is-medium" href="@(pageUrl)#security">Security</a>
 </nav>
 
 <div class="content be-release-notes">
@@ -61,6 +62,14 @@
         <Block>
             <ul>
                 <li><strong><code>ToRgbaString</code> colours work in every culture.</strong> The alpha value now always uses a decimal point, for example <code>RGBA(255, 99, 132, 0.5)</code>. Before, a culture with a decimal comma, such as Italian or German, wrote <code>RGBA(255, 99, 132, 0,5)</code>, which Chart.js cannot read, so the chart drew those areas black. This showed up on phones and browsers set to such a language (<a href="https://github.com/vikramlearning/blazorbootstrap/issues/924" target="_blank" rel="noopener">Blazor Bootstrap #924<span class="is-sr-only"> (opens in a new tab)</span></a>).</li>
+            </ul>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Security" PageUrl="@pageUrl" Link="security">
+        <Block>
+            <ul>
+                <li><strong><code>net10.0</code> now needs <code>Microsoft.AspNetCore.Components.Web</code> 10.0.16 or later.</strong> 2.0.0 was built against 10.0.0, which brings in <code>Microsoft.Extensions.Validation</code> 10.0.0, affected by a high-severity denial-of-service advisory (<a href="https://github.com/advisories/GHSA-rqwp-67g9-2w53" target="_blank" rel="noopener noreferrer">GHSA-rqwp-67g9-2w53<span class="is-sr-only"> (opens in a new tab)</span></a>, CVE-2026-136568). 2.1.0 is built against 10.0.16, which has the fix. If your app pins an older 10.0.x version of that package, raise it to 10.0.16 or later. Apps on .NET 8, 9 and 11 are not affected.</li>
             </ul>
         </Block>
     </DemoSection>
