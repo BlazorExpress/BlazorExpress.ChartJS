@@ -25,6 +25,7 @@ public partial class AccessibilitySelfCheck : ComponentBase
         ("other", DemoRouteConstants.Not_Found),
         ("blog", DemoRouteConstants.Blog_Home),
         ("blog", DemoRouteConstants.Blog_Releases),
+        ("blog", DemoRouteConstants.Blog_Release_2_1_0),
         ("blog", DemoRouteConstants.Blog_Release_2_0_0),
         ("blog", DemoRouteConstants.Blog_Release_2_0_0_Breaking_Changes),
         ("blog", DemoRouteConstants.Blog_Release_1_2_4),

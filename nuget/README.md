@@ -18,8 +18,8 @@
 Get started any way you want
 
 - Clone the repo: `git clone https://github.com/BlazorExpress/BlazorExpress.ChartJS`
-- Install with the .NET CLI: `dotnet add package BlazorExpress.ChartJS --version 2.0.0`
-- Or with the [NuGet](https://www.nuget.org/) Package Manager Console: `Install-Package BlazorExpress.ChartJS -Version 2.0.0`
+- Install with the .NET CLI: `dotnet add package BlazorExpress.ChartJS --version 2.1.0`
+- Or with the [NuGet](https://www.nuget.org/) Package Manager Console: `Install-Package BlazorExpress.ChartJS -Version 2.1.0`
 - Upgrading from 1.x? 2.0.0 changes some defaults and behaviour, so read the [2.0.0 release notes](https://github.com/BlazorExpress/BlazorExpress.ChartJS/blob/main/CHANGELOG.md#200) first.
 
 Then draw your first chart:
@@ -165,6 +165,24 @@ Captured from the [online demos](https://chartjs.blazorexpress.com/demos/samples
 ![Scatter chart: ad spend against revenue for twelve campaigns](https://raw.githubusercontent.com/BlazorExpress/BlazorExpress.ChartJS/refs/heads/main/screenshots/scatter-chart.png)
 
 [Open the sample](https://chartjs.blazorexpress.com/demos/scatter-chart/how-it-works)
+
+### New in 2.1.0
+
+#### Zoom and pan
+
+Ctrl + wheel, pinch or drag-rectangle zoom and pan with chartjs-plugin-zoom, plus buttons that zoom and reset the chart from C#.
+
+![Line chart: daily website visits over 90 days, April to June 2026, zoomable along the date axis](https://raw.githubusercontent.com/BlazorExpress/BlazorExpress.ChartJS/refs/heads/main/screenshots/zoom-and-pan.png)
+
+[Open the sample](https://chartjs.blazorexpress.com/demos/line-chart/zoom-and-reset-buttons)
+
+#### Annotations
+
+Target lines, bands and labels with chartjs-plugin-annotation, placed by value, category label or date.
+
+![Bar chart: monthly sales against a dashed target line at 120 thousand US dollars](https://raw.githubusercontent.com/BlazorExpress/BlazorExpress.ChartJS/refs/heads/main/screenshots/annotations.png)
+
+[Open the sample](https://chartjs.blazorexpress.com/demos/bar-chart/sales-against-target)
 
 ### New in 2.0.0
 

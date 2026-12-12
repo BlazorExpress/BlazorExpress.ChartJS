@@ -1,0 +1,98 @@
+@attribute [Route(pageUrl)]
+@layout BlogMainLayout
+
+<SiteMetaTags PageUrl="@pageUrl" Title="@metaTitle" Description="@metaDescription" ImageUrl="@imageUrl" />
+
+<DemoPageHero Title="@pageTitle">
+    <SubTitleTemplate>
+        @((MarkupString)pageDescription)
+    </SubTitleTemplate>
+</DemoPageHero>
+
+<ReleaseMeta Version="2.1.0" />
+
+<nav class="be-release-toc mb-5" aria-label="Release notes sections">
+    <a class="tag is-danger is-light is-medium" href="@(pageUrl)#breaking-changes">Breaking changes</a>
+    <a class="tag is-success is-light is-medium" href="@(pageUrl)#whats-new">What's new</a>
+    <a class="tag is-info is-light is-medium" href="@(pageUrl)#whats-changed">What's changed</a>
+    <a class="tag is-link is-light is-medium" href="@(pageUrl)#fixed">Fixed</a>
+    <a class="tag is-warning is-light is-medium" href="@(pageUrl)#security">Security</a>
+</nav>
+
+<div class="content be-release-notes">
+    @* Generated from CHANGELOG.md ## 2.1.0; keep the wording in step with it. *@
+    <p>2.1.0 is a minor release: zoom and pan, annotations, and other Chart.js plugins by name, with the <code>ToRgbaString</code> culture fix. Code and charts built for 2.0.0 keep working.</p>
+    <p>
+        The zoom and annotation features need their plugin scripts after Chart.js; the tags and their order are on the <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a> page.
+        Upgrading from 1.x? 2.0.0 changed some defaults, so read <a href="@DemoRouteConstants.Blog_Release_2_0_0_Breaking_Changes">Upgrading to 2.0.0</a> first.
+    </p>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Breaking changes" PageUrl="@pageUrl" Link="breaking-changes">
+        <Block>
+            <p>None. Two things to know:</p>
+            <ul>
+                <li><strong>An unregistered plugin name now logs a console error.</strong> In 2.0.0, names other than <code>"ChartDataLabels"</code> in the <code>plugins</code> argument of <code>InitializeAsync</code> were ignored silently. 2.1.0 looks them up in the plugin registry and logs one console error for a name that isn't there. The chart is drawn the same as before. Register the plugin with <code>blazorexpress.chartjs.registerPlugin</code>, or remove the name.</li>
+                <li><strong>Chart.js 4.6.3 can draw some ticks differently.</strong> This applies only when you update your app's Chart.js script tag to 4.6.3: an explicit <code>Min</code> or <code>Max</code> no longer gets <code>Grace</code> padding, zero ticks use the number format, and log and <code>StepSize</code> tick spacing is fixed. See <strong>Changed</strong> below.</li>
+            </ul>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="What's new" PageUrl="@pageUrl" Link="whats-new">
+        <Block>
+            <ul>
+                <li><strong>Zoom and pan.</strong> Bar, line, scatter and bubble charts take typed options for <a href="https://www.chartjs.org/chartjs-plugin-zoom/" target="_blank" rel="noopener">chartjs-plugin-zoom<span class="is-sr-only"> (opens in a new tab)</span></a> 3.0.2 in <code>Options.Plugins.Zoom</code>: wheel, pinch and drag-rectangle zoom, pan, modifier keys and limits per axis (numbers, dates or <code>ChartZoomLimitValue.Original</code>). New methods <code>ZoomAsync</code>, <code>PanAsync</code>, <code>ZoomScaleAsync</code>, <code>ResetZoomAsync</code>, <code>GetZoomLevelAsync</code> and <code>IsZoomedOrPannedAsync</code>, and new events <code>OnZoomComplete</code> and <code>OnPanComplete</code>, which report each axis's range as numbers, category labels or dates. The user's zoom and pan survive <code>UpdateAsync</code> until the app resets it; an update that changes an axis's own <code>Min</code> or <code>Max</code> clears that axis's zoom. The click that ends a drag zoom or a pan no longer raises <code>OnClick</code>.</li>
+                <li><strong>Annotations.</strong> Bar, line, scatter and bubble charts take typed options for <a href="https://www.chartjs.org/chartjs-plugin-annotation/" target="_blank" rel="noopener">chartjs-plugin-annotation<span class="is-sr-only"> (opens in a new tab)</span></a> 3.1.0 in <code>Options.Plugins.Annotation</code>: line, box, label, point, ellipse and polygon annotations in a keyed map, placed by number, category label or date. Doughnut charts take the doughnut label annotation for text in the hole. New events <code>OnAnnotationClick</code>, <code>OnAnnotationEnter</code> and <code>OnAnnotationLeave</code> report the annotation's key. A chart created in a hidden container draws its annotations once it is shown.</li>
+                <li><strong>Other Chart.js plugins by name.</strong> Register any Chart.js plugin in your own script with <code>blazorexpress.chartjs.registerPlugin(name, plugin)</code>, list the name in the <code>plugins</code> argument of <code>InitializeAsync</code>, and send its options with the new <code>ChartPlugins.Custom</code>. Names are looked up only in this registry, never on <code>window</code>.</li>
+                <li><strong>Docs and samples.</strong> A new <a href="@DemoRouteConstants.Docs_Plugins">Plugins</a> page covers script tags, zoom, annotations and the registry, and 14 new samples show them on line, bar, scatter and doughnut charts, each with keyboard buttons where the chart zooms, pans or drags.</li>
+            </ul>
+            <p>The library ships no plugin code: add the zoom and annotation script tags after Chart.js only if your charts use them. When a chart sets zoom or annotation options and the plugin's script is missing, the browser console shows one warning and the chart is drawn without the plugin. Thanks to the authors of <a href="https://github.com/vikramlearning/blazorbootstrap/pull/875" target="_blank" rel="noopener">Blazor Bootstrap #875<span class="is-sr-only"> (opens in a new tab)</span></a>, which proposed annotation and zoom support.</p>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="What's changed" PageUrl="@pageUrl" Link="whats-changed">
+        <Block>
+            <ul>
+                <li><strong>Chart.js 4.6.3 is the documented version.</strong> The getting-started script tags, the README and the demo site now load Chart.js 4.6.3 instead of 4.6.1, with its SRI hash. 4.6.3 fixes a prototype pollution issue in <code>Chart.defaults</code> (<a href="https://github.com/chartjs/Chart.js/pull/12268" target="_blank" rel="noopener">chartjs/Chart.js#12268<span class="is-sr-only"> (opens in a new tab)</span></a>) and a click handler that ran twice when <code>Events</code> lists both <code>click</code> and <code>mouseup</code> (<a href="https://github.com/chartjs/Chart.js/pull/12526" target="_blank" rel="noopener">#12526<span class="is-sr-only"> (opens in a new tab)</span></a>). Update the Chart.js script tag in your app to get these fixes; the library needs no code change. Some ticks can look slightly different: 4.6.2 and 4.6.3 no longer add <code>Grace</code> padding to an explicit <code>Min</code> or <code>Max</code>, apply the number format to zero ticks, and fix log and <code>StepSize</code> tick spacing (<a href="https://github.com/chartjs/Chart.js/releases/tag/v4.6.2" target="_blank" rel="noopener">4.6.2<span class="is-sr-only"> (opens in a new tab)</span></a> and <a href="https://github.com/chartjs/Chart.js/releases/tag/v4.6.3" target="_blank" rel="noopener">4.6.3<span class="is-sr-only"> (opens in a new tab)</span></a> release notes).</li>
+                <li><strong>A plugin name that is not registered logs a console error.</strong> Names other than <code>"ChartDataLabels"</code> in the <code>plugins</code> argument of <code>InitializeAsync</code> are now looked up in the plugin registry. A name that isn't there logs one console error, and the chart is drawn without it, as before. Register the plugin with <code>blazorexpress.chartjs.registerPlugin</code>, or remove the name.</li>
+            </ul>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Fixed" PageUrl="@pageUrl" Link="fixed">
+        <Block>
+            <ul>
+                <li><strong><code>ToRgbaString</code> colours work in every culture.</strong> The alpha value now always uses a decimal point, for example <code>RGBA(255, 99, 132, 0.5)</code>. Before, a culture with a decimal comma, such as Italian or German, wrote <code>RGBA(255, 99, 132, 0,5)</code>, which Chart.js cannot read, so the chart drew those areas black. This showed up on phones and browsers set to such a language (<a href="https://github.com/vikramlearning/blazorbootstrap/issues/924" target="_blank" rel="noopener">Blazor Bootstrap #924<span class="is-sr-only"> (opens in a new tab)</span></a>).</li>
+            </ul>
+        </Block>
+    </DemoSection>
+
+    <DemoSection Class="p-0" Size="HeadingSize.H4" Name="Security" PageUrl="@pageUrl" Link="security">
+        <Block>
+            <ul>
+                <li><strong><code>net10.0</code> now needs <code>Microsoft.AspNetCore.Components.Web</code> 10.0.16 or later.</strong> 2.0.0 was built against 10.0.0, which brings in <code>Microsoft.Extensions.Validation</code> 10.0.0, affected by a high-severity denial-of-service advisory (<a href="https://github.com/advisories/GHSA-rqwp-67g9-2w53" target="_blank" rel="noopener noreferrer">GHSA-rqwp-67g9-2w53<span class="is-sr-only"> (opens in a new tab)</span></a>, CVE-2026-136568). 2.1.0 is built against 10.0.16, which has the fix. If your app pins an older 10.0.x version of that package, raise it to 10.0.16 or later. Apps on .NET 8, 9 and 11 are not affected.</li>
+            </ul>
+        </Block>
+    </DemoSection>
+</div>
+
+<DemoSection Class="p-0" Size="HeadingSize.H4" Name="Links" PageUrl="@pageUrl" Link="links">
+    <Block>
+        <ul>
+            <li><a href="@DemoRouteConstants.Docs_Plugins">Plugins: script tags, zoom and pan, annotations and other plugins</a></li>
+            <li><a href="@DemoRouteConstants.Demos_Samples">Samples gallery</a>, including the 14 samples new in 2.1.0</li>
+            <li><a href="@changelogUrl" target="_blank" rel="noopener">Full changelog on GitHub<span class="is-sr-only"> (opens in a new tab)</span></a></li>
+            <li><a href="@nugetUrl" target="_blank" rel="noopener">BlazorExpress.ChartJS 2.1.0 on NuGet<span class="is-sr-only"> (opens in a new tab)</span></a></li>
+        </ul>
+    </Block>
+</DemoSection>
+
+@code {
+    private const string pageUrl = DemoRouteConstants.Blog_Release_2_1_0;
+    private const string pageTitle = "2.1.0 release notes";
+    private const string pageDescription = "Zoom and pan, annotations, and other Chart.js plugins by name. No breaking changes.";
+    private const string metaTitle = "2.1.0 Release Notes: Zoom, Pan and Annotations";
+    private const string metaDescription = "What's new, what's changed and fixed in BlazorExpress.ChartJS 2.1.0: zoom and pan, annotations, other Chart.js plugins by name, and a colour fix for every culture.";
+    private const string imageUrl = DemoImageSrcConstants.LineChart;
+    private const string changelogUrl = "https://github.com/BlazorExpress/BlazorExpress.ChartJS/blob/main/CHANGELOG.md#210";
+    private const string nugetUrl = "https://www.nuget.org/packages/BlazorExpress.ChartJS/2.1.0";
+}

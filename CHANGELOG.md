@@ -2,9 +2,18 @@
 
 All notable changes to BlazorExpress.ChartJS are listed here, newest first.
 
-## Unreleased
+## 2.1.0
 
-These changes are planned for 2.1.0.
+Released 2026-12-12.
+
+2.1.0 is a minor release: zoom and pan, annotations, and other Chart.js plugins by name, with the `ToRgbaString` culture fix. Code and charts built for 2.0.0 keep working.
+
+### Breaking changes
+
+None. Two things to know:
+
+- **An unregistered plugin name now logs a console error.** In 2.0.0, names other than `"ChartDataLabels"` in the `plugins` argument of `InitializeAsync` were ignored silently. 2.1.0 looks them up in the plugin registry and logs one console error for a name that isn't there. The chart is drawn the same as before. Register the plugin with `blazorexpress.chartjs.registerPlugin`, or remove the name.
+- **Chart.js 4.6.3 can draw some ticks differently.** This applies only when you update your app's Chart.js script tag to 4.6.3: an explicit `Min` or `Max` no longer gets `Grace` padding, zero ticks use the number format, and log and `StepSize` tick spacing is fixed. See **Changed** below.
 
 ### New
 
@@ -23,6 +32,10 @@ The library ships no plugin code: add the zoom and annotation script tags after 
 ### Fixed
 
 - **`ToRgbaString` colours work in every culture.** The alpha value now always uses a decimal point, for example `RGBA(255, 99, 132, 0.5)`. Before, a culture with a decimal comma, such as Italian or German, wrote `RGBA(255, 99, 132, 0,5)`, which Chart.js cannot read, so the chart drew those areas black. This showed up on phones and browsers set to such a language ([Blazor Bootstrap #924](https://github.com/vikramlearning/blazorbootstrap/issues/924)).
+
+### Security
+
+- **`net10.0` now needs `Microsoft.AspNetCore.Components.Web` 10.0.16 or later.** 2.0.0 was built against 10.0.0, which brings in `Microsoft.Extensions.Validation` 10.0.0, affected by a high-severity denial-of-service advisory ([GHSA-rqwp-67g9-2w53](https://github.com/advisories/GHSA-rqwp-67g9-2w53), CVE-2026-136568). 2.1.0 is built against 10.0.16, which has the fix. If your app pins an older 10.0.x version of that package, raise it to 10.0.16 or later. Apps on .NET 8, 9 and 11 are not affected.
 
 ## 2.0.0
 

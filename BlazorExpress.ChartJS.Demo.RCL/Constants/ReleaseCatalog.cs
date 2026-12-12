@@ -28,6 +28,8 @@ public static class ReleaseCatalog
 
     public static readonly IReadOnlyList<ReleaseInfo> Releases =
     [
+        new("2.1.0", new DateOnly(2026, 12, 12), DemoRouteConstants.Blog_Release_2_1_0,
+            "Zoom and pan, annotations, and other Chart.js plugins by name, with a colour fix for every culture. No breaking changes."),
         new("2.0.0", new DateOnly(2026, 11, 21), DemoRouteConstants.Blog_Release_2_0_0,
             "Time axes, JavaScript functions, chart methods and events, and wider Chart.js 4.6 options. Some charts look or behave differently without any code change, so read the breaking changes before you upgrade from 1.x."),
         new("1.2.4", new DateOnly(2026, 7, 14), DemoRouteConstants.Blog_Release_1_2_4,

@@ -1075,6 +1075,86 @@ a.be-sample-card:hover {
         color: var(--be-home-link);
     }
 
+/* User feedback on the home page: quote cards, three columns on desktop, two on tablet, one on phone. */
+.be-home-feedback-lead {
+    max-width: 40rem;
+    margin: -.5rem auto 1.25rem;
+    text-align: center;
+    color: var(--bulma-text);
+}
+
+.be-home-feedback {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.be-home-quote {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: .75rem;
+    height: 100%;
+    margin: 0;
+    padding: 1.25rem 1rem 1rem;
+    background-color: var(--be-home-card-bg);
+    border: 1px solid var(--be-home-card-border);
+    border-radius: var(--be-bulma-border-radius);
+}
+
+.be-home-quote-mark {
+    position: absolute;
+    top: -.125rem;
+    left: .75rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2.5rem;
+    line-height: 1;
+    color: var(--be-home-link);
+}
+
+.be-home-quote blockquote {
+    margin: 0;
+    padding: .5rem 0 0;
+    font-size: .9375rem;
+    font-style: italic;
+    color: var(--bulma-text-strong);
+}
+
+.be-home-quote figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: .125rem;
+    font-size: .8125rem;
+}
+
+.be-home-quote-author {
+    font-weight: 600;
+    color: var(--bulma-text-strong);
+}
+
+.be-home-quote figcaption a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    color: var(--be-home-link);
+}
+
+@media screen and (min-width: 768px) {
+    .be-home-feedback {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media screen and (min-width: 1024px) {
+    .be-home-feedback {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 /* The GitHub star band in the palette; its button gradient keeps white text above 4.5:1 */
 .be-home-star .notification {
     color: #fff;
@@ -1675,6 +1755,7 @@ a.be-sample-card:hover {
 .be-home-chart-type:focus-visible,
 .be-home-hero-samples-link:focus-visible,
 .be-home-compat a:focus-visible,
+.be-home-quote a:focus-visible,
 .be-gallery input:focus-visible,
 .be-gallery select:focus-visible,
 .be-gallery button:focus-visible,
