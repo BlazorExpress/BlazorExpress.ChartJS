@@ -2,6 +2,12 @@
 
 All notable changes to BlazorExpress.ChartJS are listed here, newest first.
 
+## Unreleased
+
+### Changed
+
+- **Chart.js 4.6.4 is the documented version.** The getting-started script tags, the README and the demo site now load Chart.js 4.6.4 instead of 4.6.3, with its SRI hash. 4.6.4 is a release of fixes. Update the Chart.js script tag in your app to get them; the library needs no code change. Some charts can look different: tick labels lose a needless trailing zero (`1.20` becomes `1.2`) ([chartjs/Chart.js#12543](https://github.com/chartjs/Chart.js/pull/12543)), stacked fills follow stepped lines ([#12538](https://github.com/chartjs/Chart.js/pull/12538)) and no longer disappear ([#12326](https://github.com/chartjs/Chart.js/pull/12326)), start and end titles of reversed axes stay inside the chart ([#12627](https://github.com/chartjs/Chart.js/pull/12627)), `Bounds = "data"` no longer adds a tick above the data ([#12717](https://github.com/chartjs/Chart.js/pull/12717)), and reversed radar and polar area scales show their `BackgroundColor` ([#12716](https://github.com/chartjs/Chart.js/pull/12716)). See the [4.6.4 release notes](https://github.com/chartjs/Chart.js/releases/tag/v4.6.4).
+
 ## 2.1.0
 
 Released 2026-12-12.
